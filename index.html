@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Collabo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Collabo">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="claude:search" content="Collabo, une application de jeu d'ambiance façon Undercover à jouer en se passant le téléphone, avec humour au second degré. Chaque joueur découvre son mot secret : les nazis partagent le même, les résistants ont un mot proche et le juif caché n'en a aucun. Indices, votes, éliminations, points cumulés, historique et des centaines de paires de mots. Style app iPhone avec mode clair et sombre et personnages dessinés.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F2F2F7,#000);--card:light-dark(#fff,#1C1C1E);--fill:light-dark(#E9E9EF,#2C2C2E);--ink:light-dark(#000,#fff);--ink2:light-dark(#6C6C70,#AEAEB2);--sep:light-dark(#D1D1D6,#38383A);
+--acc:light-dark(#5856D6,#7D7AFF);--ok:#34C759;--bar:light-dark(rgba(249,249,251,.86),rgba(22,22,24,.86));
+--nazi:light-dark(#5E6B2E,#A9B86A);--nazibg:light-dark(#E6EBCF,#2B3018);--res:light-dark(#C81E2B,#FF6B74);--resbg:light-dark(#FBE0E2,#3A1518);--juif:light-dark(#2A5BD7,#7FA5FF);--juifbg:light-dark(#DCE6FF,#16244A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh}
+#app{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;max-width:640px;width:100%;margin:0 auto}
+.scr{flex:1;display:flex;flex-direction:column;gap:12px;min-height:0}
+.scroll{overflow-y:auto;flex:1;min-height:0;margin:0 -16px;padding:0 16px 8px}
+h1{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:0;line-height:1.1}
+h2{font-size:28px;font-weight:800;letter-spacing:-.01em;margin:0;line-height:1.1}
+.sub{color:var(--ink2);font-size:15px;margin:2px 0 0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+button{font:inherit;font-weight:600;color:var(--acc);background:none;border:0;cursor:pointer;min-height:44px;padding:0 12px;border-radius:12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.primary{background:var(--acc);color:#fff;width:100%;min-height:54px;border-radius:14px;font-size:17px}
+.secondary{background:var(--fill);color:var(--acc);width:100%;min-height:48px;border-radius:14px}
+.btns{display:flex;gap:10px}.btns>*{flex:1}
+.list{background:var(--card);border-radius:14px;overflow:hidden}
+.cell{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:8px 16px;position:relative}
+.cell+.cell::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.cell small{display:block;color:var(--ink2);font-size:13px;line-height:1.3}
+.cap{font-size:13px;color:var(--ink2);margin:14px 16px 6px}
+.stepper{display:flex;align-items:center;background:var(--fill);border-radius:10px;flex:none}
+.stepper button{width:44px;min-height:36px;padding:0;font-size:22px;color:var(--ink)}
+.stepper b{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+.sw{width:51px;height:31px;min-height:31px;padding:0;border-radius:16px;background:var(--fill);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:left .2s}
+.sw[aria-pressed=true]{background:var(--ok)}.sw[aria-pressed=true]::after{left:22px}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;flex:none}
+.seg button{min-height:32px;font-size:14px;color:var(--ink);padding:0 12px;border-radius:7px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.chip{background:var(--fill);color:var(--ink);border-radius:999px;min-height:36px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1;min-height:0}
+.role{border-radius:20px;padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;text-align:center;min-height:0}
+.role svg{width:100%;max-width:120px;flex:1;min-height:0}
+.role .nm{font-weight:800;font-size:17px}
+.role .ds{font-size:13px;line-height:1.25;opacity:.85}
+.r-civ{background:var(--nazibg);color:var(--nazi)}.r-und{background:var(--resbg);color:var(--res)}.r-white{background:var(--juifbg);color:var(--juif)}
+.role .stepper{background:rgba(127,127,127,.16)}.role .stepper button,.role .stepper b{color:inherit}
+.role .count{font-size:22px;font-weight:800;min-height:36px;display:grid;place-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;align-content:start}
+.tile{background:var(--card);color:var(--ink);border-radius:16px;padding:10px 6px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px solid transparent;font-weight:600;font-size:15px}
+.tile .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.tile .t{font-size:13px;color:var(--ink2);font-weight:500}
+.tile.done{opacity:.45}.tile.out{opacity:.4}.tile.out .n{text-decoration:line-through}
+.tile.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:16px;flex:none}
+.big{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;min-height:0;background:var(--card);border-radius:24px;padding:20px}
+.big svg{width:min(58vw,220px);max-height:38vh}
+.word{font-size:clamp(36px,11vw,56px);font-weight:800;letter-spacing:-.02em;line-height:1.05;overflow-wrap:anywhere}
+.order{list-style:none;margin:0;padding:0;counter-reset:o;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;align-content:start}
+.order li{counter-increment:o;background:var(--card);border-radius:14px;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 12px;font-weight:600}
+.order li::before{content:counter(o);width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:14px;flex:none}
+.order li:first-child{outline:2px solid var(--acc)}
+.badge{border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700;flex:none}
+.b-civ{background:var(--nazibg);color:var(--nazi)}.b-und{background:var(--resbg);color:var(--res)}.b-white{background:var(--juifbg);color:var(--juif)}
+.tabbar{display:flex;justify-content:space-around;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:4px 8px calc(env(safe-area-inset-bottom) + 4px)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--ink2);min-height:50px;padding:4px 0}
+.tabbar button[aria-current=page]{color:var(--acc)}
+.tabbar svg{width:26px;height:26px}
+input[type=text]{font:inherit;width:100%;border:0;background:transparent;color:var(--ink);min-height:44px;text-align:right}
+input[type=text]::placeholder{color:var(--ink2)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;padding:24px;z-index:9}
+.alert{background:var(--card);border-radius:16px;max-width:300px;width:100%;text-align:center;overflow:hidden}
+.alert p{margin:0;padding:20px 16px;font-weight:600}
+.alert .btns{border-top:.5px solid var(--sep);gap:0}.alert .btns button{border-radius:0;min-height:48px}.alert .btns button+button{border-left:.5px solid var(--sep)}
+.danger{color:#FF3B30}
+.quip{font-size:16px;line-height:1.4;max-width:30ch;margin:4px 0 0;color:var(--ink2);font-style:italic}
+.pep{background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--ink);border-radius:14px;padding:10px 14px;margin:0;font-size:15px;font-weight:600}
+
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.stats div{background:var(--card);border-radius:14px;padding:12px;text-align:center}.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.stats span{font-size:13px;color:var(--ink2)}
+.mvs{display:flex;flex:none;gap:2px}.mv{width:36px;padding:0;font-size:18px;color:var(--ink2);background:var(--fill);min-height:36px;border-radius:9px}
+.outc{opacity:.5}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 90px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;z-index:20;pointer-events:none}
+button{touch-action:manipulation}
+.top>button{flex:none;white-space:nowrap}
+.btns .secondary{font-size:15px;padding:0 6px;line-height:1.15}
+.empty{flex:1;display:grid;place-items:center;text-align:center;color:var(--ink2)}
+.score b{font-variant-numeric:tabular-nums;font-size:20px}
+@media(max-height:640px){h1{font-size:28px}.role .ds{display:none}.tile{min-height:68px;padding:6px}.av{width:30px;height:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.tabbar{background:var(--card);backdrop-filter:none}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><h1>Collabo</h1></main>
+<nav class="tabbar" id="tabs" aria-label="Sections"></nav>
+<script>
+{
+const RAW={
+"Animaux":"Chat|Chien;Lion|Tigre;Requin|Dauphin;Abeille|Guêpe;Crocodile|Alligator;Tortue|Escargot;Cheval|Âne;Loup|Renard;Hibou|Chouette;Lapin|Lièvre;Pingouin|Manchot;Girafe|Zèbre;Éléphant|Rhinocéros;Singe|Gorille;Serpent|Lézard;Mouton|Chèvre;Poule|Canard;Aigle|Faucon;Papillon|Libellule;Fourmi|Termite;Baleine|Orque;Grenouille|Crapaud;Ours|Panda;Souris|Hamster;Perroquet|Toucan;Méduse|Pieuvre;Vache|Taureau;Kangourou|Koala;Chameau|Dromadaire;Moustique|Mouche;Hérisson|Porc-épic;Paon|Flamant rose",
+"Nourriture":"Pizza|Burger;Café|Thé;Vin|Bière;Chocolat|Caramel;Pomme|Poire;Banane|Mangue;Croissant|Pain au chocolat;Sushi|Maki;Glace|Sorbet;Ketchup|Mayonnaise;Couscous|Paella;Crêpe|Gaufre;Fraise|Framboise;Citron|Citron vert;Pâtes|Riz;Fromage|Beurre;Soupe|Velouté;Steak|Côtelette;Saumon|Thon;Cookie|Brownie;Popcorn|Chips;Jus d'orange|Smoothie;Champagne|Prosecco;Tacos|Burrito;Kebab|Shawarma;Falafel|Houmous;Miel|Confiture;Sel|Poivre;Œuf|Omelette;Ananas|Noix de coco;Pastèque|Melon;Cerise|Raisin;Carotte|Navet;Tomate|Poivron;Baguette|Brioche;Macaron|Meringue;Tiramisu|Mousse au chocolat;Coca|Pepsi;Raclette|Fondue;Ramen|Pho;Bagel|Donut;Yaourt|Fromage blanc;Lait|Crème;Kiwi|Fruit de la passion;Nutella|Pâte à tartiner;Frites|Potatoes",
+"Lieux":"Plage|Piscine;Montagne|Colline;Paris|Londres;Hôtel|Camping;Château|Palais;Jungle|Forêt;Cinéma|Théâtre;Île|Presqu'île;Hôpital|Clinique;Musée|Galerie d'art;École|Université;Boulangerie|Pâtisserie;Supermarché|Épicerie;Aéroport|Gare;Restaurant|Cantine;Bibliothèque|Librairie;Boîte de nuit|Bar;Église|Cathédrale;Prison|Commissariat;Désert|Savane;Lac|Rivière;Mer|Océan;Grotte|Tunnel;Stade|Gymnase;Zoo|Aquarium;Ferme|Potager;New York|Los Angeles;Istanbul|Athènes;Rome|Venise;Tokyo|Séoul;Vietnam|Thaïlande;Marseille|Nice;Dubaï|Abu Dhabi;Espagne|Portugal;Suisse|Autriche;Brésil|Argentine;Mairie|Préfecture;Parc|Jardin;Ascenseur|Escalier;Balcon|Terrasse;Cuisine|Salle à manger;Chambre|Salon;Garage|Parking;Fête foraine|Parc d'attractions;Tour Eiffel|Arc de triomphe;Statue de la Liberté|Big Ben;Las Vegas|Monaco;Bali|Maldives;Mexique|Colombie;Égypte|Maroc;Grèce|Croatie;Canada|Australie;Islande|Norvège;Hawaï|Tahiti;Amsterdam|Bruxelles;Berlin|Vienne;Pôle Nord|Antarctique;Mont Blanc|Everest;Versailles|Louvre;Disneyland|Parc Astérix;Laverie|Pressing;Station-service|Péage;Spa|Institut de beauté;Coworking|Open space;Chine|Japon;Inde|Pakistan;Miami|Ibiza;Mykonos|Santorin;Corse|Sardaigne;Bordeaux|Toulouse;Lyon|Lille",
+"Objets":"Fourchette|Cuillère;Bougie|Lampe;Lunettes|Lentilles;Parfum|Déodorant;Valise|Sac à dos;Ordinateur|Tablette;Livre|Magazine;Baskets|Tongs;Montre|Bracelet;Parapluie|Imperméable;Oreiller|Couverture;Brosse à dents|Dentifrice;Clé|Cadenas;Miroir|Fenêtre;Stylo|Crayon;Ciseaux|Couteau;Chaise|Tabouret;Canapé|Fauteuil;Casque|Écouteurs;Télécommande|Manette;Bague|Collier;Chapeau|Casquette;Écharpe|Cravate;Gants|Moufles;Ballon de baudruche|Bulle de savon;Sac à main|Portefeuille;Réveil|Horloge;Frigo|Congélateur;Four|Micro-ondes;Douche|Baignoire;Savon|Shampooing;Bouteille|Gourde;Carte bancaire|Billet;Photo|Tableau;Drone|Avion télécommandé;Trottinette|Vélo;Tente|Hamac;Serviette|Peignoir;Aspirateur|Balai;Marteau|Tournevis;Échelle|Escabeau;Boussole|GPS;Chargeur|Batterie externe;Crème solaire|Après-soleil",
+"Transports":"Avion|Hélicoptère;Train|Métro;Moto|Scooter;Taxi|Uber;Bateau|Sous-marin;Voiture|Camion;Bus|Tramway;Fusée|Satellite;Yacht|Voilier;Jet-ski|Kayak;Montgolfière|Parapente;Téléphérique|Télésiège;Ambulance|Camion de pompiers;Ferry|Croisière",
+"Métiers":"Médecin|Infirmier;Professeur|Directeur;Plombier|Électricien;Coiffeur|Barbier;Secrétaire|Assistant;Avocat|Notaire;Policier|Gendarme;Pompier|Secouriste;Pilote|Hôtesse de l'air;Chef cuisinier|Pâtissier;Journaliste|Présentateur télé;Dentiste|Orthodontiste;Architecte|Ingénieur;Banquier|Trader;Acteur|Chanteur;Boulanger|Boucher;Vétérinaire|Pharmacien;Facteur|Livreur;Influenceur|YouTubeur;Mannequin|Photographe;Agriculteur|Jardinier;Juge|Procureur;Astronaute|Pilote de chasse;Magicien|Clown;DJ|Producteur;Serveur|Barman;Moine|Prêtre;Animateur|Moniteur",
+"Sport & loisirs":"Football|Rugby;Tennis|Padel;Ski|Snowboard;Plongée|Snorkeling;Basket|Volley;Boxe|Judo;Golf|Mini-golf;Natation|Water-polo;Yoga|Pilates;Surf|Paddle;Course à pied|Marathon;Échecs|Dames;Poker|Blackjack;Bowling|Billard;Karaoké|Concert;Escalade|Randonnée;Cyclisme|VTT;Fléchettes|Tir à l'arc;Patin à glace|Roller;Équitation|Polo;Pétanque|Curling;Formule 1|Rallye;Jeux olympiques|Coupe du monde;Monopoly|Uno;Puzzle|Lego;Sudoku|Mots croisés;Danse|Zumba;Pêche|Chasse;Musculation|CrossFit;Sauna|Hammam;Camp de vacances|Colonie;Escape game|Laser game",
+"Pop culture":"Netflix|YouTube;Instagram|TikTok;Harry Potter|Le Seigneur des anneaux;Vampire|Zombie;Pirate|Viking;Batman|Spider-Man;Star Wars|Star Trek;Mario|Sonic;Disney|Pixar;WhatsApp|Telegram;Google|Wikipédia;iPhone|Samsung;PlayStation|Xbox;Fortnite|Minecraft;Les Simpson|South Park;Titanic|Avatar;Barbie|Ken;Père Noël|Petite souris;Sorcière|Fée;Dragon|Dinosaure;Robot|Cyborg;Extraterrestre|Fantôme;Super-héros|Méchant;James Bond|Mission impossible;Shrek|Le Roi Lion;Michael Jackson|Elvis Presley;Beyoncé|Rihanna;Messi|Ronaldo;Mbappé|Neymar;Rap|Pop;Jazz|Blues;Guitare|Violon;Piano|Orgue;Batterie|Tambour;Trompette|Saxophone;Spotify|Deezer;Selfie|Portrait;Podcast|Radio;Emoji|Sticker;Mème|GIF;ChatGPT|Siri;La Casa de papel|Squid Game",
+"Marques":"Nike|Adidas;McDonald's|Burger King;Zara|H&M;Ikea|Conforama;Amazon|AliExpress;Uber Eats|Deliveroo;Lacoste|Ralph Lauren;Rolex|Omega;Ferrari|Lamborghini;Tesla|Porsche;Mercedes|BMW;Peugeot|Renault;Airbnb|Booking;Gucci|Prada;Chanel|Dior;Louis Vuitton|Hermès;Red Bull|Monster;Evian|Volvic;Nespresso|Senseo;Kinder|Ferrero Rocher;M&M's|Smarties;Haribo|Carambar;Oreo|Prince;Nintendo|Sega;Canon|Nikon;Facebook|Twitter;Snapchat|BeReal;Gmail|Outlook;Visa|Mastercard;Ryanair|easyJet;Air France|Emirates;Decathlon|Intersport;Sephora|Nocibé;Carrefour|Leclerc;Ray-Ban|Oakley;Converse|Vans;Puma|Reebok;Levi's|Diesel;Dyson|Rowenta;KFC|Popeyes;Domino's|Pizza Hut;Heineken|Corona;Bic|Stabilo;Post-it|Scotch;Duracell|Energizer;Michelin|Pirelli;Disney+|Prime Video;Shein|Temu;Vinted|Leboncoin;Waze|Google Maps;Tinder|Bumble;Lindt|Milka;Danone|Yoplait;Pringles|Lay's;Starbucks|Dunkin';Fanta|Orangina;Toblerone|Twix;Lego|Playmobil;Michelin|Goodyear;Apple Watch|Fitbit;Uber|Bolt;Netflix|Canal+;Jeep|Land Rover;Fiat|Mini;Coca-Cola|Sprite",
+"Films & séries":"Le Parrain|Scarface;Inception|Interstellar;Matrix|Terminator;Jurassic Park|King Kong;Les Bronzés|Camping;Intouchables|Bienvenue chez les Ch'tis;Le Dîner de cons|La Grande Vadrouille;Astérix|Tintin;Friends|How I Met Your Mother;Game of Thrones|Vikings;Breaking Bad|Narcos;Stranger Things|Dark;The Office|Brooklyn Nine-Nine;Rocky|Creed;Fast and Furious|Taxi;Toy Story|Monstres et Cie;La Reine des neiges|Raiponce;Aladdin|Mulan;Le Monde de Nemo|Les Indestructibles;Avengers|Justice League;Iron Man|Captain America;Joker|Harley Quinn;Pirates des Caraïbes|Indiana Jones;Retour vers le futur|E.T.;Les Visiteurs|OSS 117;Kaamelott|Caméra Café;Lupin|Sherlock;Mr Bean|Charlie Chaplin;Hunger Games|Divergente;Twilight|Vampire Diaries;Grey's Anatomy|Dr House;Prison Break|Orange Is the New Black;Top Gun|Top Gun Maverick;Gladiator|Troie;Dragon Ball|Naruto;One Piece|Pokémon;Bob l'éponge|Les Schtroumpfs;Scooby-Doo|Tom et Jerry;Oppenheimer|Dunkerque;Mercredi|La Famille Addams;Emily in Paris|Gossip Girl;Peaky Blinders|The Crown;Koh-Lanta|Pékin Express;Star Academy|The Voice;Qui veut gagner des millions|Le Maillon faible;Le Seigneur des anneaux|Le Hobbit;Spider-Man|Venom;Shrek|L'Âge de glace;Cars|Planes;Le Loup de Wall Street|Arrête-moi si tu peux;Pulp Fiction|Kill Bill;Les Minions|Moi, moche et méchant;Titanic|Pearl Harbor;Le Fabuleux Destin d'Amélie Poulain|La La Land;Sex Education|Euphoria;The Walking Dead|The Last of Us;Les Experts|NCIS;Plus belle la vie|Demain nous appartient;Dexter|You",
+"Musique & stars":"Taylor Swift|Ariana Grande;Drake|Kanye West;Stromae|Angèle;Jul|Ninho;Aya Nakamura|Dua Lipa;Johnny Hallyday|Michel Sardou;Céline Dion|Mariah Carey;Eminem|50 Cent;Daft Punk|David Guetta;Queen|ABBA;Les Beatles|Les Rolling Stones;Bob Marley|Jimi Hendrix;Shakira|Jennifer Lopez;Ed Sheeran|Justin Bieber;Elon Musk|Jeff Bezos;Zidane|Thierry Henry;Federer|Nadal;Usain Bolt|Carl Lewis;LeBron James|Michael Jordan;Napoléon|Louis XIV;Einstein|Newton;La Joconde|La Vénus de Milo;Picasso|Van Gogh;Shakespeare|Molière;Madonna|Lady Gaga;Bruno Mars|The Weeknd;PNL|Booba;Orelsan|Nekfeu;Mylène Farmer|Vanessa Paradis;Edith Piaf|Dalida;Mozart|Beethoven;Kim Kardashian|Paris Hilton;Leonardo DiCaprio|Brad Pitt;Omar Sy|Jean Dujardin;Tom Cruise|Will Smith;Cléopâtre|Néfertiti;Jules César|Alexandre le Grand;Mohamed Ali|Mike Tyson;Serena Williams|Venus Williams;Antoine Griezmann|Karim Benzema;Neil Armstrong|Youri Gagarine;Steve Jobs|Bill Gates",
+"Juifs":"Kippour|Roch Hachana;Pessah|Souccot;Hanoukka|Pourim;Chavouot|Lag Baomer;Tou Bichvat|Tou Beav;Shabbat|Havdala;Seder|Kiddouch;Kippa|Chapeau;Talith|Tefillin;Mezouza|Hamsa;Hanoukia|Menorah;Chofar|Trompette;Torah|Talmud;Sidour|Mahzor;Mikvé|Piscine;Matza|Biscotte;Bagel|Bretzel;Schnitzel|Escalope milanaise;Shakshuka|Œufs brouillés;Babka|Kouglof;Pastrami|Corned beef;Latkes|Röstis;Halva|Nougat;Jérusalem|Tel Aviv;Kotel|Mont du Temple;Massada|Mer Morte;Eilat|Netanya;Haïfa|Ashdod;Synagogue|Yeshiva;Kibboutz|Moshav;Le Marais|Sarcelles;Shouk|Bazar;Einstein|Freud;Moïse|Abraham;Roi David|Roi Salomon;Esther|Judith;Noé|Jonas;Steven Spielberg|Woody Allen;Bob Dylan|Leonard Cohen;Gad Elmaleh|Élie Semoun;Jean-Jacques Goldman|Patrick Bruel;Simone Veil|Golda Meir;Ben Gourion|Herzl;Mark Zuckerberg|Sergey Brin;Adam Sandler|Ben Stiller;Natalie Portman|Gal Gadot;Marc Chagall|Modigliani;Franz Kafka|Philip Roth;Serge Gainsbourg|Barbara;Elie Kakou|Michel Boujenah;Jerry Seinfeld|Larry David;Rabbi Jacob|La Vérité si je mens;Un violon sur le toit|Yentl;Mazal tov|Lehaïm;Shalom|Toda;Chutzpah|Culot;Shlemiel|Shlimazel;Bar-mitsva|Bat-mitsva;Houppa|Mariage;Rabbin|Hazan;Kasher|Halal;Hassid|Loubavitch;Ashkénaze|Séfarade;Tsahal|Mossad;Hatikva|Marseillaise;Hébreu|Yiddish;Alya|Expatriation;Tsedaka|Mitsva;Minyan|Prière;Golem|Dibbouk;Camp d'été|Colonie de vacances;Grenier|Cave",
+"Seconde Guerre mondiale":"Hitler|Mussolini;Churchill|De Gaulle;Roosevelt|Truman;Staline|Lénine;Pétain|Laval;Goebbels|Himmler;Göring|Rommel;Montgomery|MacArthur;Hirohito|Franco;Jean Moulin|Missak Manouchian;Simone Veil|Anne Frank;Irena Sendler|Varian Fry;Joséphine Baker|Marlene Dietrich;Charlie Chaplin|Le Dictateur;Leclerc|De Lattre;Pierre Brossolette|Jean Zay;Marie-Madeleine Fourcade|Germaine Tillion;Alan Turing|Enigma;Ève Curie|Marie Curie;Albert Einstein|Robert Oppenheimer;Débarquement|Libération;Pearl Harbor|Midway;Dunkerque|Bastogne;Blitz|Bombardement;Appel du 18 juin|Radio Londres;Résistance|Maquis;Maquisard|FFI;Vichy|Occupation;Ligne Maginot|Ligne Siegfried;Armistice|Capitulation;8 mai 1945|11 novembre 1918;Gestapo|SS;Wehrmacht|Luftwaffe;Panzer|Char Sherman;Messerschmitt|Spitfire;Sous-marin U-Boot|Cuirassé;Bombe atomique|Bombe H;Nuremberg|La Haye;Procès|Tribunal;Abri antiaérien|Bunker;Sirène|Alerte;Parachutiste|Commando;Morse|Message codé;Espion|Agent double;Faux papiers|Faux passeport;Étoile jaune|Brassard;Ghetto de Varsovie|Ghetto de Łódź;Yad Vashem|Mémorial de la Shoah;Le Journal d'Anne Frank|Si c'est un homme;La Liste de Schindler|Le Pianiste;La vie est belle|Le Fils de Saul;Il faut sauver le soldat Ryan|Band of Brothers;La Grande Évasion|Le Pont de la rivière Kwaï;Casablanca|Autant en emporte le vent;Chant des partisans|Lili Marleen;Bérets rouges|Bérets verts;Jeep|Side-car",
+"Vie & divers":"Mariage|Anniversaire;Noël|Nouvel an;Roi|Président;Soleil|Lune;Neige|Grêle;Volcan|Geyser;Barbe|Moustache;Banque|Assurance;Rêve|Cauchemar;Pluie|Orage;Arc-en-ciel|Aurore boréale;Étoile|Planète;Printemps|Automne;Matin|Soir;Bisou|Câlin;Rire|Sourire;Mensonge|Secret;Fête|Soirée;Diplôme|Permis;Bébé|Enfant;Grand-mère|Grand-père;Frère|Cousin;Ex|Crush;Coloc|Voisin;Lundi|Vendredi;Cadeau|Surprise;Tatouage|Piercing;Maquillage|Vernis;Douane|Passeport;Coup de soleil|Bronzage;Jet lag|Insomnie;Tsunami|Ouragan;Or|Argent;Diamant|Perle;Rouge|Bordeaux;Bleu|Violet;Pyramide|Sphinx;Momie|Squelette;Couronne|Diadème;Épée|Bouclier;Ange|Démon;Pourboire|Addition;Réunion|Visio;Mail|SMS;Excel|PowerPoint;Pique-nique|Barbecue;Tchin|Santé;Bonbon|Sucette;Halloween|Carnaval;Cirque|Spectacle de magie;Feu d'artifice|Pétard;Sapin|Palmier;Rose|Tulipe;Cactus|Bonsaï;Plume|Coton;Sable|Galets;Vague|Marée;Nuage|Brouillard;Tonnerre|Éclair;Tremblement de terre|Avalanche;Météorite|Comète;Trou noir|Galaxie;Microbe|Virus;Rhume|Grippe;Cœur|Cerveau;Dent|Ongle;Coude|Genou;Sourcil|Cil;Cheveux|Perruque;Jumeaux|Sosie;Fiancé|Mari;Patron|Collègue;Stagiaire|Apprenti;Vacances|Week-end;Premier rendez-vous|Entretien d'embauche;Examen|Interro;Bac|Brevet;Retraite|Chômage;Loto|Jeu à gratter;Casino|PMU;Pari|Défi;Ombre|Reflet;Sieste|Grasse matinée;Bouchon|Embouteillage;Amende|PV"
+};const PAIRS=[];for(const [cat,s] of Object.entries(RAW))for(const x of s.split(';'))PAIRS.push({cat,w:x.split('|')});
+const CATS=Object.keys(RAW);
+const COLORS=['#FF2D55','#34C759','#FF9500','#AF52DE','#32ADE6','#FF3B30','#30B0C7','#5856D6','#A2845E','#00C7BE'];
+const app=document.getElementById('app'),tabs=document.getElementById('tabs');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const KEY='taupe-v1';
+const DEF={cfg:{n:5,u:1,w:1,whiteFirst:false,whiteGuess:true,showRole:true,seeOwnRole:false,allowReveal:true,seatOrder:true,noRepeat:true,cats:CATS.slice()},names:[],scores:{},used:[],history:[],roster:[],lastPep:-1,game:null,mode:'auto'};
+let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
+S.cfg=Object.assign({},DEF.cfg,S.cfg);S.cfg.cats=S.cfg.cats.filter(c=>CATS.includes(c));if(!S.cfg.cats.length)S.cfg.cats=CATS.slice();
+{const seen=S.cfg.seen||CATS.filter(c=>c!=='Juifs'&&c!=='Seconde Guerre mondiale');CATS.filter(c=>!seen.includes(c)).forEach(c=>{if(!S.cfg.cats.includes(c))S.cfg.cats.push(c)});S.cfg.seen=CATS.slice()}
+S.roster=[...new Set([...(S.roster||[]),...Object.keys(S.scores||{})])];
+let tab='play',sub='home',modal=null,prof=null,setv=null,bkText='';
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushState()}
+let DB=null,COLL=null,busy=false,again=false,timer=null;
+const clean=o=>JSON.parse(JSON.stringify(o));
+function pushState(){if(!DB)return;clearTimeout(timer);timer=setTimeout(async()=>{if(busy){again=true;return}busy=true;
+ try{const {history,...rest}=S;await DB.doc(COLL+'/state').set(clean({kind:'state',...rest}))}catch(e){}busy=false;if(again){again=false;pushState()}},600)}
+function pushHist(h){if(DB)DB.doc(COLL+'/h_'+h.d).set(clean({kind:'hist',...h})).catch(()=>{})}
+const C=()=>S.cfg;
+const maxImp=n=>Math.floor(n/2);
+function fix(){const c=C();c.n=Math.max(3,Math.min(20,c.n));const m=maxImp(c.n);if(c.w>m)c.w=m;if(c.u+c.w>m)c.u=Math.max(0,m-c.w);if(c.u+c.w<1)c.u=1}
+const isDef=n=>/^Joueur \d+( \d+)?$/.test(n);
+const name=i=>(S.names[i]||'').trim()||'Joueur '+(i+1);
+const av=(nm,i)=>`<span class="av" style="background:${COLORS[i%COLORS.length]}" aria-hidden="true">${esc((nm.trim()[0]||'?').toUpperCase())}</span>`;
+const RN={civ:'Nazi',und:'Résistant',white:'Juif'};
+const RNP={civ:'Nazis',und:'Résistants',white:'Juifs'};
+const DESC={civ:'Même mot que la majorité',und:'Mot proche, sans le savoir',white:'Pas de mot, il bluffe'};
+const ELIM={civ:["C'était un nazi. Direction l'Argentine.","C'était un nazi. Il jure qu'il ne savait pas.","C'était un nazi. Il dira qu'il obéissait aux ordres.","C'était un nazi. Bon débarras.","C'était un nazi. Il demande déjà un passeport suisse."],
+und:["C'était un résistant. Dénoncé par la concierge.","C'était un résistant. Il aura une rue à son nom.","C'était un résistant. Trahi par son voisin de palier.","C'était un résistant. La baguette n'a pas suffi.","C'était un résistant. Son béret l'a trahi."],
+white:["C'était le juif. Débusqué dans le grenier.","C'était le juif. Le plancher a grincé.","C'était le juif. Il avait pourtant bien caché sa kippa.","C'était le juif. Trop bavard pour un grenier.","C'était le juif. Sa mère a appelé pour savoir s'il avait mangé."]};
+const WIN={civ:['Les nazis gagnent',["Personne n'a rien vu, comme d'habitude.","Ils diront plus tard qu'ils étaient résistants.","Victoire en uniforme. Rien à signaler, mon colonel."],'civ'],
+imp:['La résistance gagne',["Vive la France libre, et la baguette.","Libération ! On sort le champagne.","Les cachés l'emportent. Le grenier fait la fête."],'und'],
+white:['Le juif a trouvé le mot',["Évidemment.","Deviné depuis le grenier. Respect.","Aucun mot, et il gagne quand même. Chapeau."],'white']};
+const CARD=["Garde ton calme. Quelqu'un ment autour de cette table, et ce n'est peut-être pas toi.","Souris normalement. Non, pas comme ça.","Ton indice doit être malin, pas une confession.","Ne fais confiance à personne. Surtout pas à celui qui dit « fais-moi confiance ».","Tu as le bon mot. Probablement.","Si tu rougis, dis que c'est le soleil.","Le premier qui accuse trop vite cache souvent quelque chose.","Prends l'air de quelqu'un qui n'a rien à se reprocher.","Rappel : la concierge entend tout.","Ce mot, tu ne l'as jamais vu. Compris ?","Pas de clin d'œil. Jamais de clin d'œil.","Ton voisin a l'air louche. Note-le quelque part.","Chut. Les murs ont des oreilles.","Bluffer, c'est un métier. Ce soir, tu es intérimaire.","Ne grille pas ton mot au premier tour, champion.","Mémorise, cache, et souris comme sur une photo de famille.","Joue la sincérité. Si tu sais faire ça, tu sais tout faire.","Si tout le monde te regarde, c'est que tu as parlé trop fort.","Un bon indice, c'est comme un bon alibi : vague mais crédible.","Ne regarde pas le téléphone comme s'il t'avait trahi."];
+const JUIF=["Pas de mot pour toi. Fais-toi tout petit et ne descends pas du grenier : ici, ceux qui se font remarquer finissent mal.","Pas de mot. Ta seule arme : hocher la tête avec conviction.","Aucun mot. Fais comme si tu savais, ça a toujours marché pour ton oncle.","Tu n'as rien. Écoute bien, vole un indice, et prie pour que personne ne monte au grenier.","Mot introuvable. Comme toi, avec un peu de chance.","Pas de mot. Mais tu as la tchatche, c'est déjà beaucoup.","Pas de mot. Si on te demande, tu es là pour la déco du grenier.","Ne bouge pas, ne tousse pas, ne fais pas grincer le plancher.","Pas de mot. Ta mère t'a appris à mentir pour moins que ça.","Aucun mot. Reste vague, prends l'air inspiré, et surtout ne propose pas de ramener des gâteaux."];
+const PEP=["Ce soir, quelqu'un ment. Statistiquement, c'est celui qui sourit.","Interdit de regarder par-dessus l'épaule. Oui, toi.","Règle d'or : plus on se défend, plus on est suspect.","Les vrais amis votent contre toi en premier.","Celui qui parle de météo dans son indice cache quelque chose.","Partie dédiée à tous ceux qui ont déjà été dénoncés par leur cousin.","Aujourd'hui, on ne fait confiance à personne. Même pas au téléphone.","Rappel : accuser sa copine n'a jamais aidé un couple.","Qui ne dit mot consent. Qui en dit trop est éliminé.","Les résistants ne savent pas qu'ils résistent. Comme beaucoup en 1945.","Ne pas confondre bluffer et mentir à sa mère : ici, c'est autorisé.","Si tu as un doute, regarde qui a fini l'apéro trop vite.","La partie d'avant est oubliée. Les rancunes, non.","Petit rappel historique : les collabos aussi se croyaient discrets.","Celui qui dit « moi je dis ça, je dis rien » dit beaucoup.","Ce soir, le grenier affiche complet.","Un indice trop précis, c'est un aveu avec des étapes en plus.","On dit que le premier à parler est toujours innocent. On dit beaucoup de bêtises.","Tout le monde a une tête de coupable sous cette lumière.","Le plus calme de la table n'est jamais calme pour rien."];
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const close=(v,w)=>{const a=norm(v),b=norm(w);return a===b||(b.length>=5&&lev(a,b)<=1)};
+const pick=(a,avoid)=>{let i,t=0;do{i=Math.floor(Math.random()*a.length)}while(i===avoid&&a.length>1&&t++<9);return i};
+const FACE='#F4C9A3';
+const ART={
+civ:`<svg viewBox="0 0 120 120" role="img" aria-label="Officier nazi à monocle"><path d="M24 120c2-22 16-32 36-32s34 10 36 32z" fill="#5A6630"/><path d="M50 88l10 12 10-12z" fill="#EDEDED"/><rect x="40" y="92" width="8" height="5" rx="1" fill="#1d1d1d"/><rect x="72" y="92" width="8" height="5" rx="1" fill="#1d1d1d"/><ellipse cx="60" cy="66" rx="23" ry="25" fill="${FACE}"/><circle cx="44" cy="74" r="4" fill="#F29A8A" opacity=".7"/><circle cx="76" cy="74" r="4" fill="#F29A8A" opacity=".7"/><path d="M18 42c2-18 22-30 44-30s42 8 42 26l-6 10H22z" fill="#4A5428"/><rect x="26" y="40" width="70" height="9" rx="2" fill="#262B14"/><circle cx="61" cy="30" r="4" fill="#C9A227"/><path d="M28 49h58c-6 9-52 9-58 0z" fill="#111"/><path d="M45 58l10 3M77 57l-10 4" stroke="#3a2a1a" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="66" r="2.6" fill="#222"/><circle cx="70" cy="66" r="2.6" fill="#222"/><circle cx="70" cy="66" r="7.5" fill="#BFE3FF" fill-opacity=".45" stroke="#C9A227" stroke-width="2.4"/><path d="M77 69q9 9 5 22" stroke="#C9A227" stroke-width="1.5" fill="none"/><path d="M60 76c-6-5-15-5-20 1 7-1 11 2 20 2 9 0 13-3 20-2-5-6-14-6-20-1z" fill="#5a3b22"/><path d="M53 86q7-4 14 0" stroke="#8a3b2a" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`,
+und:`<svg viewBox="0 0 120 120" role="img" aria-label="Résistant en béret avec une baguette"><path d="M24 120c2-22 16-32 36-32s34 10 36 32z" fill="#fff"/><g stroke="#1E2A5A" stroke-width="4"><path d="M34 100h52M30 108h60M27 116h66"/></g><ellipse cx="60" cy="64" rx="23" ry="25" fill="${FACE}"/><circle cx="44" cy="72" r="4" fill="#F29A8A" opacity=".7"/><circle cx="76" cy="72" r="4" fill="#F29A8A" opacity=".7"/><ellipse cx="54" cy="42" rx="31" ry="12" fill="#D72631" transform="rotate(-14 54 42)"/><rect x="58" y="25" width="5" height="8" rx="2" fill="#D72631"/><path d="M46 58q5-3 9 0M66 58q5-3 9 0" stroke="#3a2a1a" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="51" cy="64" r="2.6" fill="#222"/><circle cx="71" cy="64" r="2.6" fill="#222"/><path d="M50 76q10-5 20 0" stroke="#3b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 82q8 6 16 0" stroke="#8a3b2a" stroke-width="2.6" fill="none" stroke-linecap="round"/><g transform="rotate(28 92 88)"><rect x="85" y="52" width="13" height="66" rx="6.5" fill="#E2A65A"/><path d="M88 62l7-3M88 74l7-3M88 86l7-3M88 98l7-3" stroke="#B9783A" stroke-width="2" stroke-linecap="round"/></g></svg>`,
+white:`<svg viewBox="0 0 120 120" role="img" aria-label="Juif caché dans un grenier, derrière une malle"><path d="M0 120L60 14l60 106z" fill="#7A5434"/><path d="M14 120L60 38l46 82z" fill="#3A2718"/><path d="M60 38v82M37 79l46 0" stroke="#5A3C24" stroke-width="3"/><circle cx="60" cy="58" r="9" fill="#9EC9FF"/><path d="M60 49v18M51 58h18" stroke="#5A3C24" stroke-width="2.5"/><path d="M20 108q6-2 8-8M22 112q8-1 12-8" stroke="#bbb" stroke-width=".8" fill="none" opacity=".6"/><ellipse cx="60" cy="86" rx="13" ry="14" fill="${FACE}"/><path d="M49 77a11 7 0 0 1 22 0z" fill="#2F55D4"/><circle cx="55" cy="85" r="4" fill="#fff"/><circle cx="65" cy="85" r="4" fill="#fff"/><circle cx="53.6" cy="85.5" r="1.9" fill="#222"/><circle cx="63.6" cy="85.5" r="1.9" fill="#222"/><path d="M51 79l6 1.5M69 79l-6 1.5" stroke="#3a2a1a" stroke-width="1.8" stroke-linecap="round"/><rect x="28" y="93" width="64" height="27" rx="3" fill="#A97448"/><rect x="28" y="93" width="64" height="6" fill="#8A5A36"/><path d="M42 93v27M78 93v27" stroke="#5A3C24" stroke-width="3"/><rect x="56" y="102" width="8" height="7" rx="1.5" fill="#E8C27A"/><ellipse cx="47" cy="93" rx="5" ry="3.5" fill="${FACE}"/><ellipse cx="73" cy="93" rx="5" ry="3.5" fill="${FACE}"/></svg>`};
+const ICON={play:'<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-2 5.5 6 3.5-6 3.5z" fill="currentColor"/>',hist:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',rank:'<path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',set:'<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'};
+const TABS=[['play','Jouer'],['hist','Historique'],['rank','Classement'],['set','Réglages']];
+function applyMode(){const r=document.documentElement;if(S.mode==='auto')delete r.dataset.mode;else r.dataset.mode=S.mode}
+function render(){applyMode();
+ tabs.innerHTML=TABS.map(([k,l])=>`<button data-a="tab" data-k="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${l}</button>`).join('');
+ let h=tab==='play'?(S.game?{reveal,order,vote,elim,end,seat,words,roles}[S.game.screen]():sub==='names'?names():home()):tab==='hist'?hist():tab==='rank'?rank():setv==='restore'?restore():settings();
+ if(modal)h+=`<div class="modal"><div class="alert" role="alertdialog"><p>${modal.t}</p><div class="btns"><button data-a="closem">Annuler</button><button class="danger" data-a="${modal.a}">${modal.y}</button></div></div></div>`;
+ app.innerHTML=h;save()}
+const stepper=(a,v,lab)=>`<div class="stepper"><button data-a="${a}-" aria-label="Moins de ${lab}">−</button><b>${v}</b><button data-a="${a}+" aria-label="Plus de ${lab}">+</button></div>`;
+function home(){fix();const c=C(),civ=c.n-c.u-c.w;const named=S.names.slice(0,c.n).filter(x=>x&&x.trim()).length;
+ return `<div class="scr"><div class="top"><div><h1>Collabo</h1><p class="sub">Trouvez qui se cache parmi vous.</p></div></div>
+ <div class="list"><div class="cell"><b>Joueurs</b>${stepper('n',c.n,'joueurs')}</div></div>
+ <div class="roles">
+  <div class="role r-civ">${ART.civ}<div class="nm">Nazis</div><div class="ds">${DESC.civ}</div><div class="count">${civ}</div></div>
+  <div class="role r-und">${ART.und}<div class="nm">Résistants</div><div class="ds">${DESC.und}</div>${stepper('u',c.u,'résistants')}</div>
+  <div class="role r-white">${ART.white}<div class="nm">Juifs</div><div class="ds">${DESC.white}</div>${stepper('w',c.w,'juifs')}</div>
+ </div>
+ <div class="list"><button class="cell" style="width:100%;color:var(--ink);font-weight:400" data-a="goNames"><span>Joueurs à table</span><span style="color:var(--ink2)">${named?named+' sur '+c.n:'À remplir'} ›</span></button></div>
+ <button class="primary" data-a="start">Distribuer les mots</button></div>`}
+function names(){const c=C();const seated=new Set();for(let i=0;i<c.n;i++){const v=(S.names[i]||'').trim();if(v)seated.add(v)}
+ const known=S.roster.slice().sort((a,b)=>(S.scores[b]||0)-(S.scores[a]||0));
+ let r='';for(let i=0;i<c.n;i++)r+=`<label class="cell" for="nm${i}">${av(name(i),i)}<span style="flex:none;color:var(--ink2);font-size:15px">Place ${i+1}</span><input type="text" id="nm${i}" data-nm="${i}" placeholder="Nouveau joueur" value="${esc(S.names[i]||'')}" maxlength="14" autocomplete="off"><span class="mvs"><button class="mv" data-a="mv" data-i="${i}" data-d="-1" aria-label="Monter" ${i===0?"disabled":""}>↑</button><button class="mv" data-a="mv" data-i="${i}" data-d="1" aria-label="Descendre" ${i===c.n-1?"disabled":""}>↓</button></span></label>`;
+ return `<div class="scr"><div class="top"><div><h2>Joueurs</h2><p class="sub">${known.length?'Touche un profil pour l\'asseoir, ou écris un nouveau prénom.':'Écris les prénoms dans l\'ordre de la table.'}</p></div><button data-a="goHome">OK</button></div>
+ <div class="scroll">${known.length?`<p class="cap">PROFILS ENREGISTRÉS</p><div class="list"><div class="chips">${known.map(n=>`<button class="chip" data-a="roster" data-k="${esc(n)}" aria-pressed="${seated.has(n)}">${esc(n)}</button>`).join('')}</div></div>`:''}
+ <p class="cap">À TABLE, DANS L'ORDRE (${c.n})</p><div class="list">${r}</div><button class="secondary" style="margin-top:12px" data-a="clearSeats">Vider la table</button></div>
+ <button class="primary" data-a="goHome">Terminé</button></div>`}
+function pool(){const c=C();let p=PAIRS.map((x,i)=>i).filter(i=>c.cats.includes(PAIRS[i].cat));if(c.noRepeat)p=p.filter(i=>!S.used.includes(PAIRS[i].w.join('|')));return p}
+const total=()=>PAIRS.filter(p=>C().cats.includes(p.cat)).length;
+function start(same){fix();const c=C();let pr;
+ if(same&&S.game)pr={cat:S.game.pair.cat,w:[S.game.pair.civ,S.game.pair.und]};
+ else{let p=pool();if(!p.length){const set=new Set(PAIRS.filter(x=>c.cats.includes(x.cat)).map(x=>x.w.join('|')));S.used=S.used.filter(k=>!set.has(k));p=pool()}
+  pr=PAIRS[p[Math.floor(Math.random()*p.length)]];S.used.push(pr.w.join('|'))}
+ const flip=Math.random()<.5;
+ let roles=[...Array(c.u).fill('und'),...Array(c.w).fill('white')];roles=shuffle([...roles,...Array(c.n-roles.length).fill('civ')]);
+ const seenN={};const nms=roles.map((r,i)=>{let n=name(i),k=2;while(seenN[n.toLowerCase()])n=name(i)+' '+(k++);seenN[n.toLowerCase()]=1;return n});
+ const players=roles.map((r,i)=>({name:nms[i],role:r,seen:false,out:false,ci:i}));
+ players.forEach(p=>{if(isDef(p.name))return;if(!(p.name in S.scores))S.scores[p.name]=0;if(!S.roster.includes(p.name))S.roster.push(p.name)});
+ const qc=shuffle(CARD),qj=shuffle(JUIF);let a=0,b=0;players.forEach(p=>p.quip=p.role==='white'?qj[b++%qj.length]:qc[a++%qc.length]);
+ const pi=pick(PEP,S.lastPep);S.lastPep=pi;
+ S.game={pair:{civ:flip?pr.w[1]:pr.w[0],und:flip?pr.w[0]:pr.w[1],cat:pr.cat},players,screen:'reveal',view:null,showing:false,peek:false,round:1,sel:null,last:null,guess:null,result:null,pep:PEP[pi]};
+ S.game.order=makeOrder();S.game.view=0;tab='play';render()}
+function makeOrder(){const g=S.game,c=C();const alive=g.players.map((p,i)=>i).filter(i=>!g.players[i].out);
+ const ok=i=>c.whiteFirst||g.players[i].role!=='white'||alive.every(j=>g.players[j].role==='white');
+ if(c.seatOrder){const st=alive.filter(ok);const s=st[Math.floor(Math.random()*st.length)];const k=alive.indexOf(s);return [...alive.slice(k),...alive.slice(0,k)]}
+ let o=shuffle(alive),t=0;while(!ok(o[0])&&t++<50)o=shuffle(alive);return o}
+const word=p=>p.role==='civ'?S.game.pair.civ:p.role==='und'?S.game.pair.und:null;
+function reveal(){const g=S.game;
+ if(g.view!==null){const p=g.players[g.view];
+  if(!g.showing)return `<div class="scr"><div class="top"><div><p class="sub">Passe le téléphone à</p><h2>${esc(p.name)}</h2></div><button data-a="back">Liste</button></div><div class="big">${av(p.name,p.ci).replace('class="av"','class="av" style="width:88px;height:88px;font-size:40px;background:'+COLORS[p.ci%COLORS.length]+'"')}<p class="sub">Les autres, regardez ailleurs.</p>${g.players.filter(x=>x.seen).length===0&&!g.peek?`<p class="pep">${esc(g.pep)}</p>`:""}</div><button class="primary" data-a="show">Voir mon mot</button></div>`;
+  const w=word(p);
+  return `<div class="scr"><h2>${esc(p.name)}</h2><div class="big">${w?`${C().seeOwnRole?ART[p.role].replace('<svg','<svg style="width:min(40vw,150px)"')+`<p style="margin:0;font-weight:700;color:var(--${p.role==='civ'?'nazi':'res'})">Tu es ${p.role==='civ'?'nazi':'résistant'}</p>`:''}<p class="sub">Ton mot</p><div class="word">${esc(w)}</div><p class="quip">${esc(p.quip||"")}</p>`:`${ART.white}<div class="word" style="font-size:34px;color:var(--juif)">Tu es le juif</div><p class="quip">${esc(p.quip||JUIF[0])}</p>`}</div><button class="primary" data-a="hide">C'est noté, je cache</button></div>`}
+ const list=g.peek?g.players.map((p,i)=>[p,i]).filter(([p])=>!p.out):g.players.map((p,i)=>[p,i]);
+ const left=g.players.filter(p=>!p.seen).length;
+ return `<div class="scr"><div class="top"><div><h2>${g.peek?'Revoir son mot':'Chacun son mot'}</h2><p class="sub">Touche ton prénom, lis en secret, passe le téléphone.</p></div>${g.peek?'':'<button data-a="askquit">Annuler</button>'}</div>
+${g.peek?"":`<p class="pep">${esc(g.pep)}</p>`}
+ <div class="scroll"><div class="tiles">${list.map(([p,i])=>`<button class="tile ${!g.peek&&p.seen?'done':''}" data-a="pick" data-i="${i}" ${!g.peek&&p.seen?'disabled':''}>${av(p.name,p.ci)}<span class="n">${esc(p.name)}</span>${g.peek?'':`<span class="t">${p.seen?'Vu':'À voir'}</span>`}</button>`).join('')}</div></div>
+ ${g.peek?'<button class="secondary" data-a="endpeek">Retour au jeu</button>':`<button class="primary" data-a="toorder" ${left?'disabled':''}>${left?'Encore '+left+' à voir':'C\'est parti'}</button>`}</div>`}
+function order(){const g=S.game;const alive=g.order.filter(i=>!g.players[i].out);
+ return `<div class="scr"><div class="top"><div><h2>Tour ${g.round}</h2><p class="sub">${g.tie?"Égalité au vote : nouveau tour. ":""}Un indice chacun, dans cet ordre.</p></div><button data-a="peek">Revoir</button></div>
+ <div class="scroll"><ol class="order">${alive.map(i=>`<li>${esc(g.players[i].name)}</li>`).join('')}</ol></div>
+ <div class="btns"><button class="secondary" data-a="askredeal">Nouveaux mots</button>${C().allowReveal?'<button class="secondary" data-a="askwords">Révéler les mots</button>':''}<button class="secondary" data-a="askquit">Arrêter</button></div>
+ <button class="secondary" data-a="toseat">Changer l'ordre de la table</button>
+ <button class="primary" data-a="tovote">Passer au vote</button></div>`}
+function words(){const g=S.game;
+ return `<div class="scr"><h2>Les mots de la partie</h2><div class="big" style="gap:18px"><div><p class="sub">Mot des nazis</p><div class="word" style="color:var(--nazi)">${esc(g.pair.civ)}</div></div><div><p class="sub">Mot des résistants</p><div class="word" style="color:var(--res)">${esc(g.pair.und)}</div></div><p class="sub">La partie continue, rien n'a changé.</p></div>
+ <button class="secondary" data-a="askroles">Révéler aussi les rôles</button>
+ <button class="primary" data-a="toorder">Retour au jeu</button></div>`}
+function roles(){const g=S.game;
+ return `<div class="scr"><div class="top"><h2>Les rôles</h2><button data-a="showwords">Les mots</button></div>
+ <div class="scroll"><div class="tiles">${g.players.map(p=>`<div class="tile ${p.out?'out':''}">${av(p.name,p.ci)}<span class="n">${esc(p.name)}</span><span class="badge b-${p.role}">${RN[p.role]}</span></div>`).join('')}</div></div>
+ <p class="sub" style="text-align:center;margin:0">La partie continue, rien n'a changé.</p>
+ <button class="primary" data-a="toorder">Retour au jeu</button></div>`}
+function seat(){const g=S.game,n=g.players.length;
+ return `<div class="scr"><div class="top"><div><h2>Ordre de la table</h2><p class="sub">Range les joueurs comme ils sont assis. La partie et les points sont gardés.</p></div><button data-a="seatdone">OK</button></div>
+ <div class="scroll"><div class="list">${g.players.map((p,i)=>`<div class="cell ${p.out?'outc':''}"><span style="display:flex;gap:12px;align-items:center">${av(p.name,p.ci)}<span><b style="font-weight:600">${esc(p.name)}</b>${p.out?'<small>Éliminé</small>':''}</span></span><span class="mvs"><button class="mv" data-a="gmv" data-i="${i}" data-d="-1" aria-label="Monter" ${i===0?"disabled":""}>↑</button><button class="mv" data-a="gmv" data-i="${i}" data-d="1" aria-label="Descendre" ${i===n-1?"disabled":""}>↓</button></span></div>`).join('')}</div></div>
+ <button class="primary" data-a="seatdone">Terminé</button></div>`}
+function vote(){const g=S.game,c=C();
+ return `<div class="scr"><div class="top"><div><h2>Le vote</h2><p class="sub">Qui est éliminé ce tour-ci ?</p></div><button data-a="toorder">Retour</button></div>
+ <div class="scroll"><div class="tiles">${g.players.map((p,i)=>`<button class="tile ${p.out?'out':''} ${g.sel===i?'sel':''}" data-a="sel" data-i="${i}" ${p.out?'disabled':''} aria-pressed="${g.sel===i}">${av(p.name,p.ci)}<span class="n">${esc(p.name)}</span>${p.out?`<span class="t">${c.showRole?RN[p.role]:'Éliminé'}</span>`:''}</button>`).join('')}</div></div>
+ <button class="primary" data-a="elim" ${g.sel===null?'disabled':''}>${g.sel===null?'Touchez un joueur':'Éliminer '+esc(g.players[g.sel].name)}</button><button class="secondary" data-a="tie">Égalité : personne ne part</button></div>`}
+function elim(){const g=S.game,c=C(),p=g.players[g.last];
+ if(p.role==='white'&&c.whiteGuess&&g.guess===null)return `<div class="scr"><h2>${esc(p.name)}</h2><div class="big r-white" style="background:var(--juifbg)">${ART.white}<div class="word" style="font-size:30px">Débusqué dans le grenier !</div><p>Dernière chance : quel est le mot des nazis ?</p><div class="list" style="width:100%"><label class="cell" for="guess"><span style="flex:none">Mot</span><input type="text" id="guess" autocomplete="off" placeholder="Ta réponse" style="text-align:left"></label></div></div><button class="primary" data-a="guess">Valider</button></div>`;
+ const r=p.role;
+ return `<div class="scr"><h2>${esc(p.name)} est éliminé</h2>${c.showRole?`<div class="big r-${r}" style="background:var(--${r==='civ'?'nazibg':r==='und'?'resbg':'juifbg'})">${ART[r]}<div class="word" style="font-size:30px">${RN[r]}</div><p>${esc(g.elimLine||ELIM[r][0])}${g.guess!==null?` Il a proposé « ${esc(g.guess)} », raté.`:''}</p></div>`:`<div class="big"><div class="word" style="font-size:30px">Rôle secret</div><p class="sub">On saura tout à la fin.</p></div>`}<div class="btns"><button class="secondary" data-a="undo">Annuler l'élimination</button></div><button class="primary" data-a="next">Continuer</button></div>`}
+function check(){const a=S.game.players.filter(p=>!p.out);const imp=a.filter(p=>p.role!=='civ').length,civ=a.length-imp;if(imp===0)return 'civ';if(civ<=1)return 'imp';return null}
+function finish(w,who){const g=S.game;g.result=w;
+ g.players.forEach((p,i)=>{let s=0;if(w==='white'&&i===who)s=6;else if(w==='civ'&&p.role==='civ')s=2;else if(w==='imp'&&p.role==='und')s=10;else if(w==='imp'&&p.role==='white'&&!p.out)s=6;p.pts=s;if(!isDef(p.name))S.scores[p.name]=(S.scores[p.name]||0)+s});
+ S.history.unshift({d:Date.now(),civ:g.pair.civ,und:g.pair.und,res:w,rounds:g.round,pl:g.players.map(p=>({n:p.name,r:p.role,s:p.pts}))});S.history=S.history.slice(0,200);pushHist(S.history[0]);
+ g.winLine=WIN[w][1][pick(WIN[w][1])];g.screen='end';render()}
+function end(){const g=S.game,[t,subs,r]=WIN[g.result],st=g.winLine||subs[0];
+ return `<div class="scr"><div class="big" style="background:var(--${r==='civ'?'nazibg':r==='und'?'resbg':'juifbg'});color:var(--${r==='civ'?'nazi':r==='und'?'res':'juif'});flex:none;padding:14px">${ART[r].replace('<svg','<svg style="width:90px;height:90px"')}<div class="word" style="font-size:32px">${t}</div><p style="margin:0">${st}</p></div>
+ <div class="list"><div class="cell"><span>Nazis</span><b>${esc(g.pair.civ)}</b></div><div class="cell"><span>Résistants</span><b>${esc(g.pair.und)}</b></div></div>
+ <div class="scroll"><div class="tiles">${g.players.map(p=>`<div class="tile">${av(p.name,p.ci)}<span class="n">${esc(p.name)}</span><span class="badge b-${p.role}">${RN[p.role]} ${p.pts?'+'+p.pts:''}</span></div>`).join('')}</div></div>
+ <button class="primary" data-a="start">Rejouer, nouveaux mots</button>
+ <div class="btns"><button class="secondary" data-a="same">Mêmes mots</button><button class="secondary" data-a="tohome">Changer les rôles</button></div></div>`}
+function hist(){if(!S.history.length)return `<div class="scr"><h1>Historique</h1><div class="empty"><div>${ART.white.replace('<svg','<svg style="width:120px"')}<p>Aucune partie pour l'instant.<br>Lancez-en une depuis Jouer.</p></div></div></div>`;
+ const W={civ:'Nazis',imp:'Résistance',white:'Juif'},B={civ:'b-civ',imp:'b-und',white:'b-white'};
+ return `<div class="scr"><div class="top"><div><h1>Historique</h1><p class="sub">${S.history.length} partie${S.history.length>1?'s':''}</p></div><button class="danger" data-a="askClearHist">Effacer</button></div>
+ <div class="scroll"><div class="list">${S.history.map(h=>{const d=new Date(h.d);const imp=h.pl.filter(p=>p.r!=='civ').map(p=>esc(p.n)).join(', ');return `<div class="cell"><span><b>${esc(h.civ)} / ${esc(h.und)}</b><small>${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}, ${d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · ${h.pl.length} joueurs · cachés : ${imp}</small></span><span class="badge ${B[h.res]}">${W[h.res]}</span></div>`}).join('')}</div></div></div>`}
+function stats(n){const h=S.history.filter(x=>x.pl.some(p=>p.n===n));const st={g:h.length,w:0,civ:0,und:0,white:0,last:h[0]?h[0].d:null};
+ h.forEach(x=>{const p=x.pl.find(p=>p.n===n);st[p.r]++;const won=x.res==='civ'?p.r==='civ':x.res==='imp'?p.r!=='civ':p.s>0;if(won)st.w++});return st}
+function profile(){const n=prof,st=stats(n),i=Math.max(0,S.roster.indexOf(n));const pct=st.g?Math.round(st.w/st.g*100):0;
+ const fav=st.g?['civ','und','white'].sort((a,b)=>st[b]-st[a])[0]:null;
+ const bar=(r,l)=>`<div class="cell"><span style="display:flex;gap:10px;align-items:center"><span class="badge b-${r}">${l}</span></span><b>${st[r]}</b></div>`;
+ return `<div class="scr"><div class="top"><button data-a="unprof" style="padding-left:0">‹ Classement</button></div>
+ <div class="big" style="flex:none;padding:18px">${av(n,i).replace('class="av"','class="av" style="width:72px;height:72px;font-size:32px;background:'+COLORS[i%COLORS.length]+'"')}<h2>${esc(n)}</h2><p class="sub">${st.last?'Dernière partie le '+new Date(st.last).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}):'Pas encore de partie'}</p></div>
+ <div class="stats"><div><b>${S.scores[n]||0}</b><span>points</span></div><div><b>${st.g}</b><span>parties</span></div><div><b>${pct}%</b><span>victoires</span></div></div>
+ <div class="scroll"><div class="list">${bar('civ','Nazi')}${bar('und','Résistant')}${bar('white','Juif')}</div>${fav?`<p class="cap">${fav==='civ'?'Toujours du mauvais côté de l\'histoire.':fav==='und'?'Résistant dans l\'âme, même sans le savoir.':'Abonné au grenier.'}</p>`:''}
+ <button class="secondary danger" style="margin-top:12px" data-a="askDelP">Supprimer ce profil</button></div></div>`}
+function rank(){if(prof)return profile();const sc=S.roster.map(n=>[n,S.scores[n]||0]).sort((a,b)=>b[1]-a[1]);
+ if(!sc.length)return `<div class="scr"><h1>Classement</h1><div class="empty"><p>Les profils et les points apparaîtront après la première partie.</p></div></div>`;
+ return `<div class="scr"><div class="top"><div><h1>Classement</h1><p class="sub">Nazi gagnant 2 · Résistant 10 · Juif 6</p></div></div>
+ <div class="scroll"><div class="list">${sc.map(([n,s],k)=>{const g=stats(n).g;return `<button class="cell score" style="width:100%;color:var(--ink);font-weight:400;text-align:left" data-a="prof" data-k="${esc(n)}"><span style="display:flex;gap:12px;align-items:center"><span style="width:22px;color:var(--ink2);font-weight:700">${k+1}</span>${av(n,S.roster.indexOf(n))}<span><b style="font-size:17px">${esc(n)}</b><small>${g} partie${g>1?'s':''}</small></span></span><span><b>${s}</b> <span style="color:var(--ink2)">›</span></span></button>`}).join('')}</div></div></div>`}
+const sw=(k,on,t,d)=>`<div class="cell"><span>${t}${d?`<small>${d}</small>`:''}</span><button class="sw" data-a="opt" data-k="${k}" aria-pressed="${!!on}" aria-label="${t}"></button></div>`;
+function settings(){const c=C();
+ return `<div class="scr"><h1>Réglages</h1><div class="scroll">
+ <p class="cap">APPARENCE</p><div class="list"><div class="cell"><span>Thème</span><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="mode" data-k="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div></div></div>
+ <p class="cap">RÈGLES</p><div class="list">
+ ${sw('whiteFirst',c.whiteFirst,'Le juif peut commencer','Sinon il ne parle jamais en premier')}
+ ${sw('whiteGuess',c.whiteGuess,'Le juif devine le mot','Éliminé, il gagne s\'il trouve le mot des nazis')}
+ ${sw('seeOwnRole',c.seeOwnRole,'Voir son rôle au tirage','Nazis et résistants savent ce qu\'ils sont. Le juif le sait toujours')}
+ ${sw('allowReveal',c.allowReveal,'Bouton « Révéler les mots »','En pleine partie, avec confirmation. Permet aussi de révéler les rôles')}
+ ${sw('showRole',c.showRole,'Révéler le rôle de l\'éliminé','Sinon tout se découvre à la fin')}
+ ${sw('seatOrder',c.seatOrder,'Ordre de la table','On parle dans l\'ordre des places. Sinon ordre mélangé')}
+ ${sw('noRepeat',c.noRepeat,'Jamais les mêmes mots',`${pool().length} paires pas encore jouées sur ${total()}`)}
+ </div>
+ <p class="cap">THÈMES DES MOTS</p><div class="list"><div class="chips">${CATS.map(k=>`<button class="chip" data-a="cat" data-k="${esc(k)}" aria-pressed="${c.cats.includes(k)}">${esc(k)}</button>`).join('')}</div><button class="cell" style="width:100%" data-a="resetUsed">Remettre tous les mots en jeu</button></div>
+ <p class="cap">COMMENT ON JOUE</p><div class="list"><div class="cell"><small style="color:var(--ink);font-size:15px">Les nazis ont tous le même mot. Les résistants ont un mot proche et ne savent pas qu'ils sont résistants. Le juif n'a aucun mot. Chacun donne un indice, puis on vote pour éliminer quelqu'un. Le juif éliminé peut deviner le mot des nazis pour gagner. Les nazis gagnent quand tous les résistants et juifs sont éliminés ; les cachés gagnent s'il ne reste qu'un nazi.</small></div></div>
+ <p class="cap">DONNÉES</p><div class="list"><button class="cell danger" style="width:100%" data-a="askResetScores">Remettre les points à zéro</button><button class="cell danger" style="width:100%" data-a="askClearHist">Effacer l'historique</button></div>
+ <p class="cap">SAUVEGARDE</p><div class="list"><button class="cell" style="width:100%" data-a="backup">Copier une sauvegarde</button><button class="cell" style="width:100%" data-a="goRestore">Restaurer une sauvegarde</button></div>
+ <p class="cap" style="margin-top:6px">Copie tes joueurs, points, historique et mots joués pour les coller ailleurs, par exemple d'une version du jeu à l'autre.</p>
+ </div></div>`}
+function restore(){return `<div class="scr"><div class="top"><div><h2>Restaurer</h2><p class="sub">Colle ici une sauvegarde copiée depuis Collabo.</p></div><button data-a="unRestore">Annuler</button></div>
+ <textarea id="bk" aria-label="Sauvegarde" placeholder="Colle la sauvegarde ici" style="flex:1;min-height:0;font:15px/1.4 ui-monospace,monospace;border:0;border-radius:14px;padding:12px;background:var(--card);color:var(--ink);resize:none"></textarea>
+ <p class="sub" style="margin:0">Elle remplace les joueurs, points, historique, mots joués et réglages actuels.</p>
+ <button class="primary" data-a="askRestore">Restaurer</button></div>`}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+const ask=(t,a,y)=>{modal={t,a,y}};
+app.addEventListener('input',e=>{const i=e.target.dataset.nm;if(i!==undefined){S.names[+i]=e.target.value;save()}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='guess')app.querySelector('[data-a=guess]').click();if(e.key==='Enter'&&e.target.dataset.nm!==undefined){const n=document.getElementById('nm'+(+e.target.dataset.nm+1));if(n)n.focus();else e.target.blur()}});
+document.body.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i,c=C(),g=S.game,m=maxImp(c.n);
+ modal=null;
+ switch(a){
+  case 'tab':tab=b.dataset.k;prof=null;setv=null;if(tab==='play'&&!S.game)sub='home';break;
+  case 'roster':{const nm=b.dataset.k;const seats=[];for(let k=0;k<c.n;k++)seats.push((S.names[k]||'').trim());const at=seats.indexOf(nm);
+   if(at>=0){seats.splice(at,1);seats.push('')}else{let e=seats.indexOf('');if(e<0){if(c.n<20){c.n++;seats.push('');e=c.n-1}else break}seats[e]=nm}
+   S.names=seats.concat(S.names.slice(seats.length));break}
+  case 'clearSeats':S.names=[];break;
+  case 'prof':prof=b.dataset.k;break;case 'unprof':prof=null;break;
+  case 'askDelP':ask('Supprimer le profil de '+esc(prof)+' ? Ses points disparaissent, l\'historique reste.','delP','Supprimer');break;
+  case 'delP':S.roster=S.roster.filter(x=>x!==prof);delete S.scores[prof];prof=null;break;
+  case 'n+':c.n++;break;case 'n-':c.n--;break;
+  case 'u+':if(c.u+c.w<m)c.u++;break;case 'u-':if(c.u+c.w>1&&c.u>0)c.u--;break;
+  case 'w+':if(c.u+c.w<m)c.w++;break;case 'w-':if(c.u+c.w>1&&c.w>0)c.w--;break;
+  case 'goNames':sub='names';break;case 'goHome':sub='home';break;
+  case 'opt':c[b.dataset.k]=!c[b.dataset.k];break;
+  case 'mode':S.mode=b.dataset.k;break;
+  case 'cat':{const k=b.dataset.k;if(c.cats.includes(k)){if(c.cats.length>1)c.cats=c.cats.filter(x=>x!==k)}else c.cats.push(k);break}
+  case 'resetUsed':S.used=[];break;
+  case 'askResetScores':ask('Remettre tous les points à zéro ?','doResetScores','Remettre à zéro');break;
+  case 'doResetScores':S.scores={};break;
+  case 'askClearHist':ask('Effacer tout l\'historique ?','doClearHist','Effacer');break;
+  case 'doClearHist':if(DB)S.history.forEach(h=>DB.doc(COLL+'/h_'+h.d).delete().catch(()=>{}));S.history=[];break;
+  case 'start':return start();case 'same':return start(true);case 'redeal':return start();
+  case 'askredeal':ask('Relancer avec de nouveaux mots ? La partie en cours est abandonnée.','redeal','Relancer');break;
+  case 'askquit':ask('Arrêter la partie en cours ?','quit','Arrêter');break;
+  case 'quit':case 'tohome':S.game=null;sub='home';break;
+  case 'pick':g.view=i;g.showing=false;break;
+  case 'show':g.showing=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(e){};break;
+  case 'back':g.view=null;break;
+  case 'hide':if(g.peek){g.peek=false;g.screen='order';g.view=null}else{g.players[g.view].seen=true;const nx=g.players.findIndex((p,k)=>k>g.view&&!p.seen);const any=g.players.findIndex(p=>!p.seen);g.view=nx>=0?nx:any>=0?any:null}g.showing=false;break;
+  case 'toorder':g.screen='order';break;case 'tovote':g.screen='vote';break;
+  case 'peek':g.peek=true;g.view=null;g.screen='reveal';break;
+  case 'endpeek':g.peek=false;g.screen='order';break;
+  case 'sel':g.sel=i;break;
+  case 'mv':{const d=+b.dataset.d,j=i+d;if(j<0||j>=c.n)break;while(S.names.length<c.n)S.names.push('');[S.names[i],S.names[j]]=[S.names[j],S.names[i]];break}
+  case 'askwords':ask('Afficher les deux mots ? Tout le monde va les voir.','showwords','Afficher');break;
+  case 'showwords':g.screen='words';break;
+  case 'askroles':ask('Afficher le rôle de chaque joueur ? Tout le monde va savoir qui est qui.','showroles','Afficher');break;
+  case 'showroles':g.screen='roles';break;
+  case 'toseat':g.screen='seat';break;
+  case 'gmv':{const d=+b.dataset.d,j=i+d,P=g.players;if(j<0||j>=P.length)break;const first=P[g.order[0]];[P[i],P[j]]=[P[j],P[i]];
+   g.order=g.order.map(k=>k===i?j:k===j?i:k);S.names=P.map(p=>p.name).concat(S.names.slice(P.length));g.first=first;break}
+  case 'seatdone':{if(C().seatOrder&&g.first){const alive=g.players.map((p,k)=>k).filter(k=>!g.players[k].out);const k0=alive.indexOf(g.players.indexOf(g.first));if(k0>=0)g.order=[...alive.slice(k0),...alive.slice(0,k0)]}delete g.first;g.screen='order';break}
+  case 'tie':g.sel=null;g.round++;g.order=makeOrder();g.tie=true;g.screen='order';break;
+  case 'undo':g.players[g.last].out=false;g.sel=g.last;g.guess=null;g.screen='vote';break;
+  case 'elim':g.tie=false;g.elimLine=(r=>ELIM[r][pick(ELIM[r])])(g.players[g.sel].role);g.last=g.sel;g.players[g.sel].out=true;g.sel=null;g.guess=null;g.screen='elim';break;
+  case 'guess':{const v=(document.getElementById('guess').value||'').trim();if(v&&close(v,g.pair.civ))return finish('white',g.last);g.guess=v||'rien';break}
+  case 'next':{const w=check();if(w)return finish(w);g.round++;g.order=makeOrder();g.screen='order';break}
+  case 'closem':break;
+  case 'backup':{const {game,...rest}=S;const txt=JSON.stringify({collabo:1,...rest});(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Sauvegarde copiée'),()=>{setv='restore';render();const t=document.getElementById('bk');t.value=txt;t.select();toast('Copie-la à la main')});return}
+  case 'goRestore':setv='restore';break;case 'unRestore':setv=null;break;
+  case 'askRestore':{const v=(document.getElementById('bk')||{}).value||'';let o=null;try{o=JSON.parse(v.trim())}catch(e){}if(!o||!o.cfg||!Array.isArray(o.history)){toast('Sauvegarde illisible');return}bkText=v;ask('Remplacer les données actuelles par cette sauvegarde ?','doRestore','Restaurer');break}
+  case 'doRestore':{const o=JSON.parse(bkText.trim());for(const k of ['cfg','names','scores','used','history','roster','lastPep','mode'])if(k in o)S[k]=o[k];S.cfg=Object.assign({},DEF.cfg,S.cfg);S.cfg.cats=(S.cfg.cats||[]).filter(c=>CATS.includes(c));if(!S.cfg.cats.length)S.cfg.cats=CATS.slice();S.roster=[...new Set([...(S.roster||[]),...Object.keys(S.scores||{})])];if(DB)S.history.forEach(pushHist);setv=null;bkText='';toast('Sauvegarde restaurée');break}
+ }
+ render()});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+render();
+(async()=>{try{if(!window.claude||!claude.use)return;const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;
+ const id=await user.id();if(!id)return;const coll='data/users/'+id;const snap=await db.collection(coll).get();
+ let st=null;const hist=[];for(const d of snap.docs){const v=d.data();if(v&&v.kind==='state')st=v;else if(v&&v.kind==='hist')hist.push(v)}
+ const have=new Set(hist.map(h=>h.d));const localOnly=(S.history||[]).filter(h=>!have.has(h.d));
+ if(st&&(st.upd||0)>=(S.upd||0)){const {kind,...rest}=st;const keepHist=S.history;Object.assign(S,rest);S.history=keepHist;S.cfg=Object.assign({},DEF.cfg,S.cfg)}
+ else if(st){S.roster=[...new Set([...(S.roster||[]),...(st.roster||[])])];for(const k in (st.scores||{}))if(!(k in S.scores))S.scores[k]=st.scores[k]}
+ S.roster=[...new Set([...(S.roster||[]),...Object.keys(S.scores||{})])];
+ const m=new Map();[...hist,...(S.history||[])].forEach(h=>{const {kind,...r}=h;m.set(r.d,r)});S.history=[...m.values()].sort((a,b)=>b.d-a.d).slice(0,200);
+ DB=db;COLL=coll;localOnly.forEach(pushHist);
+ if(!snap.metadata||!snap.metadata.fromCache||st)save();else{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ if(!(S.game&&S.game.view!==null&&S.game.showing)&&!document.activeElement.matches('input'))render()}catch(e){}})();
+}
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body>
+</html>
