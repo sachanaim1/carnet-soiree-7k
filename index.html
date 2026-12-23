@@ -133,7 +133,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const KEY='taupe-v1';
-const DEF={cfg:{n:5,u:1,w:1,whiteFirst:false,whiteGuess:true,showRole:true,seeOwnRole:false,allowReveal:true,seatOrder:true,noRepeat:true,cats:CATS.slice()},names:[],scores:{},used:[],history:[],roster:[],lastPep:-1,game:null,mode:'auto'};
+const DEF={cfg:{n:5,u:1,w:1,whiteFirst:false,whiteGuess:true,showRole:true,seeOwnRole:false,allowReveal:true,prank:false,seatOrder:true,noRepeat:true,cats:CATS.slice()},names:[],scores:{},used:[],history:[],roster:[],lastPep:-1,game:null,mode:'auto'};
 let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 S.cfg=Object.assign({},DEF.cfg,S.cfg);S.cfg.cats=S.cfg.cats.filter(c=>CATS.includes(c));if(!S.cfg.cats.length)S.cfg.cats=CATS.slice();
 {const seen=S.cfg.seen||CATS.filter(c=>c!=='Juifs'&&c!=='Seconde Guerre mondiale');CATS.filter(c=>!seen.includes(c)).forEach(c=>{if(!S.cfg.cats.includes(c))S.cfg.cats.push(c)});S.cfg.seen=CATS.slice()}
@@ -157,6 +157,7 @@ const DESC={civ:'Même mot que la majorité',und:'Mot proche, sans le savoir',wh
 const ELIM={civ:["C'était un nazi. Direction l'Argentine.","C'était un nazi. Il jure qu'il ne savait pas.","C'était un nazi. Il dira qu'il obéissait aux ordres.","C'était un nazi. Bon débarras.","C'était un nazi. Il demande déjà un passeport suisse."],
 und:["C'était un résistant. Dénoncé par la concierge.","C'était un résistant. Il aura une rue à son nom.","C'était un résistant. Trahi par son voisin de palier.","C'était un résistant. La baguette n'a pas suffi.","C'était un résistant. Son béret l'a trahi."],
 white:["C'était le juif. Débusqué dans le grenier.","C'était le juif. Le plancher a grincé.","C'était le juif. Il avait pourtant bien caché sa kippa.","C'était le juif. Trop bavard pour un grenier.","C'était le juif. Sa mère a appelé pour savoir s'il avait mangé."]};
+const PRANK=['Vous étiez tous juifs !',["Pas un seul nazi dans la pièce. Vous vous êtes soupçonnés pour rien.","Tout le monde se cachait dans le même grenier. Il faisait un peu serré.","Aucun mot, que des bluffeurs. Un vrai repas de famille.","Vous avez passé la partie à vous dénoncer entre cousins."],'white'];
 const WIN={civ:['Les nazis gagnent',["Personne n'a rien vu, comme d'habitude.","Ils diront plus tard qu'ils étaient résistants.","Victoire en uniforme. Rien à signaler, mon colonel."],'civ'],
 imp:['La résistance gagne',["Vive la France libre, et la baguette.","Libération ! On sort le champagne.","Les cachés l'emportent. Le grenier fait la fête."],'und'],
 white:['Le juif a trouvé le mot',["Évidemment.","Deviné depuis le grenier. Respect.","Aucun mot, et il gagne quand même. Chapeau."],'white']};
@@ -202,15 +203,16 @@ const total=()=>PAIRS.filter(p=>C().cats.includes(p.cat)).length;
 function start(same){fix();const c=C();let pr;
  if(same&&S.game)pr={cat:S.game.pair.cat,w:[S.game.pair.civ,S.game.pair.und]};
  else{let p=pool();if(!p.length){const set=new Set(PAIRS.filter(x=>c.cats.includes(x.cat)).map(x=>x.w.join('|')));S.used=S.used.filter(k=>!set.has(k));p=pool()}
-  pr=PAIRS[p[Math.floor(Math.random()*p.length)]];S.used.push(pr.w.join('|'))}
+  pr=PAIRS[p[Math.floor(Math.random()*p.length)]];if(!c.prank)S.used.push(pr.w.join('|'))}
  const flip=Math.random()<.5;
  let roles=[...Array(c.u).fill('und'),...Array(c.w).fill('white')];roles=shuffle([...roles,...Array(c.n-roles.length).fill('civ')]);
+ const prank=!same&&c.prank;if(prank){roles=roles.map(()=>'white');c.prank=false}
  const seenN={};const nms=roles.map((r,i)=>{let n=name(i),k=2;while(seenN[n.toLowerCase()])n=name(i)+' '+(k++);seenN[n.toLowerCase()]=1;return n});
  const players=roles.map((r,i)=>({name:nms[i],role:r,seen:false,out:false,ci:i}));
  players.forEach(p=>{if(isDef(p.name))return;if(!(p.name in S.scores))S.scores[p.name]=0;if(!S.roster.includes(p.name))S.roster.push(p.name)});
  const qc=shuffle(CARD),qj=shuffle(JUIF);let a=0,b=0;players.forEach(p=>p.quip=p.role==='white'?qj[b++%qj.length]:qc[a++%qc.length]);
  const pi=pick(PEP,S.lastPep);S.lastPep=pi;
- S.game={pair:{civ:flip?pr.w[1]:pr.w[0],und:flip?pr.w[0]:pr.w[1],cat:pr.cat},players,screen:'reveal',view:null,showing:false,peek:false,round:1,sel:null,last:null,guess:null,result:null,pep:PEP[pi]};
+ S.game={prank,pair:{civ:flip?pr.w[1]:pr.w[0],und:flip?pr.w[0]:pr.w[1],cat:pr.cat},players,screen:'reveal',view:null,showing:false,peek:false,round:1,sel:null,last:null,guess:null,result:null,pep:PEP[pi]};
  S.game.order=makeOrder();S.game.view=0;tab='play';render()}
 function makeOrder(){const g=S.game,c=C();const alive=g.players.map((p,i)=>i).filter(i=>!g.players[i].out);
  const ok=i=>c.whiteFirst||g.players[i].role!=='white'||alive.every(j=>g.players[j].role==='white');
@@ -260,12 +262,12 @@ function finish(w,who){const g=S.game;g.result=w;
  g.players.forEach((p,i)=>{let s=0;if(w==='white'&&i===who)s=6;else if(w==='civ'&&p.role==='civ')s=2;else if(w==='imp'&&p.role==='und')s=10;else if(w==='imp'&&p.role==='white'&&!p.out)s=6;p.pts=s;if(!isDef(p.name))S.scores[p.name]=(S.scores[p.name]||0)+s});
  S.history.unshift({d:Date.now(),civ:g.pair.civ,und:g.pair.und,res:w,rounds:g.round,pl:g.players.map(p=>({n:p.name,r:p.role,s:p.pts}))});S.history=S.history.slice(0,200);pushHist(S.history[0]);
  g.winLine=WIN[w][1][pick(WIN[w][1])];g.screen='end';render()}
-function end(){const g=S.game,[t,subs,r]=WIN[g.result],st=g.winLine||subs[0];
+function end(){const g=S.game,[t,subs,r]=g.result==='prank'?PRANK:WIN[g.result],st=g.winLine||subs[0];
  return `<div class="scr"><div class="big" style="background:var(--${r==='civ'?'nazibg':r==='und'?'resbg':'juifbg'});color:var(--${r==='civ'?'nazi':r==='und'?'res':'juif'});flex:none;padding:14px">${ART[r].replace('<svg','<svg style="width:90px;height:90px"')}<div class="word" style="font-size:32px">${t}</div><p style="margin:0">${st}</p></div>
- <div class="list"><div class="cell"><span>Nazis</span><b>${esc(g.pair.civ)}</b></div><div class="cell"><span>Résistants</span><b>${esc(g.pair.und)}</b></div></div>
+ ${g.result==='prank'?'<p class="sub" style="text-align:center;margin:0">Partie piège : pas de points, rien dans l\'historique.</p>':`<div class="list"><div class="cell"><span>Nazis</span><b>${esc(g.pair.civ)}</b></div><div class="cell"><span>Résistants</span><b>${esc(g.pair.und)}</b></div></div>`}
  <div class="scroll"><div class="tiles">${g.players.map(p=>`<div class="tile">${av(p.name,p.ci)}<span class="n">${esc(p.name)}</span><span class="badge b-${p.role}">${RN[p.role]} ${p.pts?'+'+p.pts:''}</span></div>`).join('')}</div></div>
  <button class="primary" data-a="start">Rejouer, nouveaux mots</button>
- <div class="btns"><button class="secondary" data-a="same">Mêmes mots</button><button class="secondary" data-a="tohome">Changer les rôles</button></div></div>`}
+ <div class="btns">${g.result==='prank'?'':'<button class="secondary" data-a="same">Mêmes mots</button>'}<button class="secondary" data-a="tohome">Changer les rôles</button></div></div>`}
 function hist(){if(!S.history.length)return `<div class="scr"><h1>Historique</h1><div class="empty"><div>${ART.white.replace('<svg','<svg style="width:120px"')}<p>Aucune partie pour l'instant.<br>Lancez-en une depuis Jouer.</p></div></div></div>`;
  const W={civ:'Nazis',imp:'Résistance',white:'Juif'},B={civ:'b-civ',imp:'b-und',white:'b-white'};
  return `<div class="scr"><div class="top"><div><h1>Historique</h1><p class="sub">${S.history.length} partie${S.history.length>1?'s':''}</p></div><button class="danger" data-a="askClearHist">Effacer</button></div>
@@ -288,6 +290,7 @@ const sw=(k,on,t,d)=>`<div class="cell"><span>${t}${d?`<small>${d}</small>`:''}<
 function settings(){const c=C();
  return `<div class="scr"><h1>Réglages</h1><div class="scroll">
  <p class="cap">APPARENCE</p><div class="list"><div class="cell"><span>Thème</span><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="mode" data-k="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div></div></div>
+ <p class="cap">BLAGUE</p><div class="list">${sw('prank',c.prank,'Partie piège : tout le monde est juif','Pour la prochaine partie seulement, puis ça se désactive. Chacun croit être le seul juif. Révélation au premier vote')}</div>
  <p class="cap">RÈGLES</p><div class="list">
  ${sw('whiteFirst',c.whiteFirst,'Le juif peut commencer','Sinon il ne parle jamais en premier')}
  ${sw('whiteGuess',c.whiteGuess,'Le juif devine le mot','Éliminé, il gagne s\'il trouve le mot des nazis')}
@@ -357,7 +360,7 @@ document.body.addEventListener('click',e=>{const b=e.target.closest('[data-a]');
   case 'seatdone':{if(C().seatOrder&&g.first){const alive=g.players.map((p,k)=>k).filter(k=>!g.players[k].out);const k0=alive.indexOf(g.players.indexOf(g.first));if(k0>=0)g.order=[...alive.slice(k0),...alive.slice(0,k0)]}delete g.first;g.screen='order';break}
   case 'tie':g.sel=null;g.round++;g.order=makeOrder();g.tie=true;g.screen='order';break;
   case 'undo':g.players[g.last].out=false;g.sel=g.last;g.guess=null;g.screen='vote';break;
-  case 'elim':g.tie=false;g.elimLine=(r=>ELIM[r][pick(ELIM[r])])(g.players[g.sel].role);g.last=g.sel;g.players[g.sel].out=true;g.sel=null;g.guess=null;g.screen='elim';break;
+  case 'elim':if(g.prank){g.players[g.sel].out=true;g.sel=null;g.result='prank';g.winLine=PRANK[1][pick(PRANK[1])];g.screen='end';break}g.tie=false;g.elimLine=(r=>ELIM[r][pick(ELIM[r])])(g.players[g.sel].role);g.last=g.sel;g.players[g.sel].out=true;g.sel=null;g.guess=null;g.screen='elim';break;
   case 'guess':{const v=(document.getElementById('guess').value||'').trim();if(v&&close(v,g.pair.civ))return finish('white',g.last);g.guess=v||'rien';break}
   case 'next':{const w=check();if(w)return finish(w);g.round++;g.order=makeOrder();g.screen='order';break}
   case 'closem':break;
