@@ -434,7 +434,7 @@ function tickUI(){document.querySelectorAll('[data-dl]').forEach(e=>{const r=Mat
  const st=L.st;if(st&&st.ph==='clue'&&st.cfg.clues==='written'&&st.g&&st.g.order[st.g.turn]===PID&&L.draft.trim()&&st.dl-now()<900&&!L.pending.clue)send('clue',{x:L.draft.trim()},s=>!(s.ph==='clue'&&s.g&&s.g.order[s.g.turn]===PID));}
 const modeSwitch=()=>`<div class="seg modesw"><button data-a="ol_mode" data-k="local" aria-pressed="${L.mode==='local'}">Un téléphone</button><button data-a="ol_mode" data-k="online" aria-pressed="${L.mode==='online'}">En ligne</button></div>`;
 function view(){
- if(L.status==='connecting')return `<div class="scr"><div class="empty"><div><div class="spin"></div><p>Connexion à la partie…</p></div></div></div>`;
+ if(L.status==='connecting')return `<div class="scr">${modeSwitch()}<div class="empty"><div><div class="spin"></div><p>Connexion à la partie…</p></div></div><button class="secondary" data-a="ol_cancel">Annuler</button></div>`;
  if(!L.code||!L.st)return homeV();
  if(L.view==='set')return setV();
  const st=L.st,ph=st.ph;
@@ -455,7 +455,7 @@ const bar=()=>{const st=L.st;return `<div class="olbar"><button class="olcode" d
 function voiceBtn(){if(!V.on)return `<button class="vbtn" data-a="ol_von">Vocal</button>`;const n=Object.values(V.pcs).filter(pc=>pc.connectionState==='connected').length;return `<button class="vbtn on ${V.muted?'muted':''}" data-a="ol_vmute">${V.muted?'Micro coupé':'Micro'} · ${n+1}</button>`}
 function lobbyV(){const st=L.st,c=st.cfg,chef=amChef(),P=st.players,n=P.length;
  const lab={table:'Même endroit',remote:'À distance'}[c.place]+' · '+{oral:'Indices à l\'oral',written:'Indices écrits',voice:'Vocal intégré'}[c.clues]+' · Vote '+(c.vote==='secret'?'secret':'public');
- return `<div class="scr">${bar()}<div class="top"><div><h2>Salle d'attente</h2><p class="sub">${n} joueur${n>1?'s':''} · donne le code <b>${esc(st.code)}</b> ou montre le QR code</p></div></div>
+ return `<div class="scr">${modeSwitch()}${bar()}<div class="top"><div><h2>Salle d'attente</h2><p class="sub">${n} joueur${n>1?'s':''} · donne le code <b>${esc(st.code)}</b> ou montre le QR code</p></div></div>
  <div class="btns"><button class="secondary" data-a="ol_qr">QR code</button><button class="secondary" data-a="ol_share">Inviter</button></div>
  <div class="scroll"><div class="list" ${chef?'data-sort="ol"':''}>${P.map((p,i)=>`<div class="cell" data-i="${i}" data-pid="${p.pid}"><span style="display:flex;gap:10px;align-items:center;min-width:0">${chef?'<span class="grip" aria-hidden="true"><svg viewBox="0 0 16 16" width="16" height="16"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>':''}${avP(p.pid)}<span style="min-width:0"><b style="font-weight:600">${esc(p.name)}</b>${p.pid===PID?' <span class="sub" style="font-size:13px">(toi)</span>':''}<small>${chefOf(st)===p.pid?'Chef de partie':online(p.pid)?'Connecté':'Absent'}</small></span></span><span style="display:flex;align-items:center;gap:8px">${dot(p.pid)}${chef&&p.pid!==PID?`<button class="mv" data-a="ol_kick" data-k="${p.pid}" aria-label="Retirer ${esc(p.name)}">×</button>`:''}</span></div>`).join('')}</div>
  <button class="cell setrow" data-a="ol_set"><span><b>Réglages de la partie</b><small>${esc(lab)} · ${c.u} résistant${c.u>1?'s':''} · ${c.w} juif${c.w>1?'s':''}</small></span><span>›</span></button></div>
@@ -534,6 +534,7 @@ function qrModal(){let svg='';try{const q=qrcode(0,'M');q.addData(joinUrl());q.m
  return `<div class="modal" data-a="ol_qrclose"><div class="alert" style="max-width:320px;padding:18px"><p style="padding:0 0 6px">Scanne pour rejoindre</p><div class="qr">${svg}</div><div class="bigcode">${esc(L.st.code)}</div><p class="sub" style="padding:0;font-weight:400;word-break:break-all;font-size:12px">${esc(joinUrl())}</p><div class="btns" style="margin-top:10px;border:0;gap:8px"><button class="secondary" data-a="ol_share">Inviter</button><button class="secondary" data-a="ol_qrclose">Fermer</button></div></div></div>`}
 function menuModal(){const chef=amChef();
  return `<div class="modal" data-a="ol_menuclose"><div class="alert" style="max-width:320px"><p>Partie ${esc(L.st.code)}</p><div class="list" style="border-radius:0">
+ <button class="cell" style="width:100%" data-a="ol_mode" data-k="local">Passer en mode Un téléphone</button>
  <button class="cell" style="width:100%" data-a="ol_qr">Code et QR code</button>
  ${L.st.ph!=='lobby'?'<button class="cell" style="width:100%" data-a="ol_set">Voir les réglages</button>':''}
  ${L.st.cfg.clues==='voice'&&V.on?'<button class="cell" style="width:100%" data-a="ol_voff">Quitter le vocal</button>':''}
@@ -544,7 +545,8 @@ function menuModal(){const chef=amChef();
 /* ---------- actions de l'interface ---------- */
 async function click(a,b){const k=b.dataset.k,st=L.st;
  switch(a){
- case 'ol_mode':L.mode=k;ls.set('collabo-mode',k);if(k==='online'){const s=ls.get('collabo-sess',null);if(s&&!L.code&&L.status!=='connecting')resume()}break;
+ case 'ol_cancel':ls.set('collabo-sess',null);disconnect();break;
+ case 'ol_mode':L.menu=false;L.mode=k;setTimeout(()=>{try{render()}catch(e){}},0);ls.set('collabo-mode',k);if(k==='online'){const s=ls.get('collabo-sess',null);if(s&&!L.code&&L.status!=='connecting')resume()}break;
  case 'ol_reco':return hardReconnect();
  case 'ol_create':return create();
  case 'ol_join':return join(L.joinCode,null);
