@@ -113,7 +113,7 @@ button{touch-action:manipulation}
 .err{color:#FF3B30;font-weight:600;text-align:center;margin:0;font-size:15px}
 .olbar{display:flex;align-items:center;gap:8px;flex:none}
 .olcode{background:var(--card);color:var(--ink);font-weight:800;letter-spacing:.15em;min-height:36px;border-radius:10px;padding:0 12px}
-.olwarn{color:#FF9500;font-weight:600;font-size:14px}
+.olwarn{color:#FF9500;font-weight:600;font-size:13px;min-height:36px;padding:0 4px;background:none;text-align:left;line-height:1.15}
 .olmenu{margin-left:auto;color:var(--ink);font-weight:800;min-height:36px;background:var(--card);border-radius:10px;padding:0 12px}
 .vbtn{min-height:36px;border-radius:10px;background:var(--card);color:var(--acc);font-size:15px;padding:0 12px}.vbtn.on{background:var(--ok);color:#fff}.vbtn.muted{background:#FF3B30}
 .odot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--sep);margin-left:6px;vertical-align:middle;flex:none}.odot.on{background:var(--ok)}
@@ -130,6 +130,8 @@ button{touch-action:manipulation}
 .clx{margin-left:auto;font-weight:600;color:var(--acc);text-align:right;overflow-wrap:anywhere}.clx i{color:var(--ink2);font-weight:400}
 .voters{display:flex;flex-wrap:wrap;gap:2px;justify-content:center}.voters .av{width:22px;height:22px;font-size:11px}
 .vtag{font-size:11px;font-weight:700;color:var(--ok);margin-left:6px;border:1px solid var(--ok);border-radius:6px;padding:0 4px}
+.av.spk{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ok);transition:box-shadow .1s}
+.vstrip{display:flex;gap:10px;overflow-x:auto;flex:none;padding:2px 2px 4px}.vp{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none;min-width:48px}.vp small{font-size:11px;color:var(--ink2);max-width:56px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vp.wait{opacity:.45}
 .waitp{text-align:center;color:var(--ink2);margin:0;font-weight:600}
 .setrow{width:100%;color:var(--ink);font-weight:400;text-align:left;background:var(--card);border-radius:14px;margin-top:12px}
 .qr svg{width:100%;height:auto;background:#fff;border-radius:12px;display:block}.bigcode{font-size:40px;font-weight:800;letter-spacing:.2em;margin:8px 0 4px}
@@ -175,7 +177,7 @@ const ls={get:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.
 const rid=n=>{let s='';const a='abcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(n));for(const x of r)s+=a[x%a.length];return s};
 let PID=ls.get('collabo-pid',null);if(!PID){PID=rid(10);ls.set('collabo-pid',PID)}
 const L={mode:ls.get('collabo-mode','local'),name:ls.get('collabo-name',''),code:null,b:0,st:null,pres:{},client:null,status:'idle',err:'',view:'main',
- joinCode:'',draft:'',draftD:'',draftG:'',pending:{},connAt:0,showWord:false,qr:false,menu:false,lastRecorded:ls.get('collabo-rec',[]),wake:null,closed:false};
+ joinCode:'',ccode:'',creator:ls.get('collabo-creator',false),draft:'',draftD:'',draftG:'',pending:{},connAt:0,showWord:false,qr:false,menu:false,lastRecorded:ls.get('collabo-rec',[]),wake:null,closed:false};
 const T=x=>'collabo7k/v1/'+L.code+'/'+x;
 const now=()=>Date.now();
 const me=()=>PID;
@@ -207,8 +209,11 @@ function connect(b){return new Promise((res,rej)=>{
 })}
 function waitState(ms){return new Promise(r=>{const t0=now();const iv=setInterval(()=>{if(L.st||L.closed||now()-t0>ms){clearInterval(iv);r(L.st)}},100)})}
 function disconnect(){const c=L.client;L.client=null;if(c){try{c.publish(T('hb'),JSON.stringify({pid:PID,off:1}));}catch(e){}try{c.end(true)}catch(e){}}V.stop(true);L.status='idle';L.st=null;L.pres={};L.code=null;L.closed=false;releaseWake()}
+async function fetchIce(){const k=(C().turnKey||'').trim();if(!k)return null;const url=/^https?:/i.test(k)?k:'https://openrelayproject.metered.ca/api/v1/turn/credentials?apiKey='+encodeURIComponent(k);
+ try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);const r=await fetch(url,{signal:ctl.signal});clearTimeout(t);if(!r.ok)return null;const j=await r.json();return Array.isArray(j)&&j.length?j.slice(0,6):null}catch(e){return null}}
 async function create(){
  if(!L.name.trim()){L.err='Écris ton prénom';rr();return}
+ if(!L.creator){if(L.ccode!=='COLLABO'){L.err=L.ccode?'Code de création incorrect':'Écris le code de création pour lancer une partie';rr();return}L.creator=true;ls.set('collabo-creator',true)}
  L.status='connecting';L.err='';rr();
  for(let b=0;b<NB;b++){
   for(let tries=0;tries<3;tries++){
@@ -218,7 +223,7 @@ async function create(){
    if(L.st){try{c.end(true)}catch(e){}L.client=null;continue}
    const st={v:1,ts:now(),host:PID,seq:1,code:L.code,b,ph:'lobby',players:[{pid:PID,name:L.name.trim().slice(0,14),j:0,ci:0}],ban:[],dl:null,msg:null,g:null,
     cfg:{place:'table',clues:'oral',vote:'secret',tClue:20,tVote:30,suspect:true,u:1,w:1,whiteGuess:true,showRole:true,late:true}};
-   publish(st);saveSess();L.view='main';getWake();rr();return}
+   publish(st);saveSess();L.view='main';getWake();rr();fetchIce().then(ice=>{if(ice&&L.st&&L.st.host===PID)send('ice',{ice})});return}
  }
  L.status='error';L.err='Impossible de créer la partie. Vérifie ta connexion internet.';L.code=null;rr()}
 async function join(code,bHint){
@@ -264,6 +269,7 @@ function onState(was,st){
  if(st.ban&&st.ban.includes(PID)){toastT('Tu as été retiré de la partie');ls.set('collabo-sess',null);setTimeout(()=>{disconnect();rr()},50);return}
  if(was&&was.ph!==st.ph){L.showWord=false;if(st.ph==='lobby'||st.ph==='pick'){L.draft='';L.draftD='';L.draftG=''}if(st.ph==='clue'||st.ph==='def'){L.draftD=''}}
  if(st.ph==='end'&&st.g&&st.host===PID)record(st);
+ try{cues(was,st)}catch(e){}
  for(const k in L.pending)if(L.pending[k].check(st))delete L.pending[k];
  V.sync()}
 function record(st){const g=st.g;if(!g||!g.id||L.lastRecorded.includes(g.id)||g.res==='none')return;
@@ -305,6 +311,7 @@ function act(s,m){const g=s.g,who=m.pid,P=s.players,p=P.find(x=>x.pid===who),che
  case 'guess':{if(s.ph!=='guess'||!g.last||g.last.pid!==who)return false;const x=String(m.x||'').slice(0,40);const ok=!!x&&close(x,g.pair.civ);g.guess={x,ok};
   if(ok)endGame(s,'white',who);else{s.ph='rev';s.dl=now()+6000}return}
  case 'close':{if(!chef)return false;s.closed=1;return}
+ case 'ice':{if(who!==s.host||!Array.isArray(m.ice))return false;s.ice=m.ice;return}
  }
  return false}
 function clampCfg(s){const c=s.cfg,n=Math.max(3,s.players.length),m=Math.floor(n/2);c.u=Math.max(0,Math.min(c.u|0,m));c.w=Math.max(0,Math.min(c.w|0,m-c.u));if(c.u+c.w<1)c.u=1;
@@ -360,28 +367,39 @@ setInterval(()=>{
  tickUI()},250);
 setInterval(()=>{if(L.code&&L.client)hb()},HB_MS);
 let lastSig='';setInterval(()=>{if(L.code&&L.st){V.sync();const sig=players(L.st).map(p=>online(p.pid)?1:0).join('')+chefOf(L.st);if(sig!==lastSig){lastSig=sig;rr()}}},2000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&L.code){if(L.client&&!L.client.connected){try{L.client.reconnect()}catch(e){}}hb();getWake()}});
+let hardBusy=false;
+async function hardReconnect(){if(hardBusy||!L.code)return;hardBusy=true;const old=L.client;L.client=null;try{old&&old.end(true)}catch(e){}
+ L.status='reconnecting';rr();try{const c=await connect(L.b);if(L.code){L.client=c;L.lost=0}else{try{c.end(true)}catch(e){}}}catch(e){L.lost=now()}hardBusy=false;rr()}
+function wake(){if(!L.code)return;getWake();if(L.client&&L.client.connected&&L.status==='online'){hb();return}
+ if(!L.lost)L.lost=now();setTimeout(()=>{if(L.code&&(!L.client||!L.client.connected))hardReconnect()},1200)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){L.hiddenAt=now();return}if(L.code&&L.hiddenAt&&now()-L.hiddenAt>8000){L.hiddenAt=0;getWake();setTimeout(hardReconnect,250);return}wake()});
+window.addEventListener('pageshow',wake);window.addEventListener('online',wake);window.addEventListener('focus',wake);
+setInterval(()=>{if(!L.code||document.visibilityState!=='visible')return;if(L.status==='online'&&L.client&&L.client.connected){L.lost=0;return}
+ if(!L.lost){L.lost=now();return}if(now()-L.lost>4000&&!hardBusy)hardReconnect()},1500);
 
 /* ---------- vocal (WebRTC, jusqu'à 8) ---------- */
-const V={on:false,muted:false,stream:null,pcs:{},q:{},audio:{},retry:{},
+const V={on:false,muted:false,stream:null,pcs:{},q:{},audio:{},retry:{},fails:{},an:{},lvl:{},ctx:null,
  async start(){if(V.on)return;const st=L.st;const cnt=players(st).filter(p=>p.pid!==PID&&online(p.pid)&&L.pres[p.pid].voice).length;
   if(cnt>=MAXV){toastT('Vocal complet : 8 personnes maximum');return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toastT('Le micro n\'est pas disponible ici');return}
+  try{if(!V.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)V.ctx=new AC()}if(V.ctx&&V.ctx.state==='suspended')V.ctx.resume()}catch(e){}
   try{V.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){toastT('Micro refusé. Autorise-le dans les réglages de l\'iPhone.');return}
-  V.on=true;V.muted=false;hb();V.sync();rr()},
- stop(silent){Object.keys(V.pcs).forEach(p=>V.close(p));if(V.stream)V.stream.getTracks().forEach(t=>t.stop());V.stream=null;V.on=false;if(!silent){hb();rr()}},
+  V.on=true;V.muted=false;V.analyse(PID,V.stream);hb();V.sync();rr();if(st&&!st.ice&&st.host===PID)fetchIce().then(ice=>{if(ice)send('ice',{ice})})},
+ stop(silent){Object.keys(V.pcs).forEach(p=>V.close(p));if(V.an[PID]){try{V.an[PID].src.disconnect()}catch(e){}delete V.an[PID]}if(V.stream)V.stream.getTracks().forEach(t=>t.stop());V.stream=null;V.on=false;if(!silent){hb();rr()}},
  mute(){V.muted=!V.muted;if(V.stream)V.stream.getAudioTracks().forEach(t=>t.enabled=!V.muted);rr()},
  peers(){return players(L.st).map(p=>p.pid).filter(p=>p!==PID&&online(p)&&L.pres[p]&&L.pres[p].voice)},
  sync(){if(!V.on||!L.st){return}const ps=V.peers();ps.forEach(p=>{if(!V.pcs[p]&&PID<p&&!(V.retry[p]>now()))V.make(p,true)});Object.keys(V.pcs).forEach(p=>{if(!ps.includes(p))V.close(p)})},
  sig(to,m){const c=L.client;if(c&&c.connected)c.publish(T('r/'+to),JSON.stringify({...m,from:PID}),{qos:1})},
- make(p,init){const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});V.pcs[p]=pc;V.q[p]=[];
+ make(p,init){const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},...((L.st&&L.st.ice)||[])]});V.pcs[p]=pc;V.q[p]=[];
   V.stream.getTracks().forEach(t=>pc.addTrack(t,V.stream));
   pc.onicecandidate=e=>{if(e.candidate)V.sig(p,{k:'ice',c:e.candidate.toJSON()})};
-  pc.ontrack=e=>{let a=V.audio[p];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);V.audio[p]=a}a.srcObject=e.streams[0];a.play().catch(()=>{})};
-  pc.onconnectionstatechange=()=>{const cs=pc.connectionState;if(cs==='failed'){V.close(p);V.retry[p]=now()+4000;setTimeout(()=>V.sync(),4200)}rr()};
+  pc.ontrack=e=>{let a=V.audio[p];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);V.audio[p]=a}a.srcObject=e.streams[0];a.play().catch(()=>{});V.analyse(p,e.streams[0])};
+  pc.onconnectionstatechange=()=>{const cs=pc.connectionState;if(cs==='failed'){V.fails[p]=(V.fails[p]||0)+1;if(V.fails[p]===2)toastT(L.st&&L.st.ice?'Le vocal n\'arrive pas à joindre '+pname(p):'Le vocal n\'arrive pas à joindre '+pname(p)+'. Le chef peut ajouter un relais (Réglages, En ligne).');V.close(p);V.retry[p]=now()+4000;setTimeout(()=>V.sync(),4200)}rr()};
   if(init)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>V.sig(p,{k:'offer',d:pc.localDescription.toJSON()})).catch(()=>{});
   return pc},
- close(p){const pc=V.pcs[p];if(pc){try{pc.close()}catch(e){}}delete V.pcs[p];const a=V.audio[p];if(a){a.srcObject=null;a.remove()}delete V.audio[p]},
+ analyse(p,stream){try{if(!V.ctx||!stream)return;const src=V.ctx.createMediaStreamSource(stream),an=V.ctx.createAnalyser();an.fftSize=512;src.connect(an);V.an[p]={an,buf:new Uint8Array(an.fftSize),src}}catch(e){}},
+ level(p){const x=V.an[p];if(!x)return 0;x.an.getByteTimeDomainData(x.buf);let sum=0;for(const v of x.buf){const d=(v-128)/128;sum+=d*d}return Math.sqrt(sum/x.buf.length)},
+ close(p){const pc=V.pcs[p];if(V.an[p]){try{V.an[p].src.disconnect()}catch(e){}delete V.an[p]}if(pc){try{pc.close()}catch(e){}}delete V.pcs[p];const a=V.audio[p];if(a){a.srcObject=null;a.remove()}delete V.audio[p]},
  async signal(m){if(!V.on||!m.from)return;let pc=V.pcs[m.from];
   try{if(m.k==='offer'){if(pc&&pc.signalingState!=='stable'){V.close(m.from);pc=null}if(!pc)pc=V.make(m.from,false);await pc.setRemoteDescription(m.d);for(const c of V.q[m.from]||[])await pc.addIceCandidate(c).catch(()=>{});V.q[m.from]=[];
     const a=await pc.createAnswer();await pc.setLocalDescription(a);V.sig(m.from,{k:'answer',d:pc.localDescription.toJSON()})}
@@ -389,12 +407,25 @@ const V={on:false,muted:false,stream:null,pcs:{},q:{},audio:{},retry:{},
    else if(m.k==='ice'){if(pc&&pc.remoteDescription)await pc.addIceCandidate(m.c).catch(()=>{});else(V.q[m.from]=V.q[m.from]||[]).push(m.c)}}catch(e){}},
  state(p){const pc=V.pcs[p];return pc?pc.connectionState:null}};
 
+setInterval(()=>{if(!V.on)return;const t=now();for(const p of Object.keys(V.an)){const lv=p===PID&&V.muted?0:V.level(p);if(lv>0.035)V.lvl[p]=t}
+ document.querySelectorAll('[data-spk]').forEach(e=>{const on=V.lvl[e.dataset.spk]&&t-V.lvl[e.dataset.spk]<350;e.classList.toggle('spk',!!on)})},120);
+/* ---------- son quand c'est ton tour ---------- */
+const SND={ctx:null,unlock(){try{if(!SND.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)SND.ctx=new AC()}if(SND.ctx&&SND.ctx.state==='suspended')SND.ctx.resume()}catch(e){}},
+ play(kind){if(C().sound===false)return;try{navigator.vibrate&&navigator.vibrate(kind==='turn'?[60,60,60]:40)}catch(e){}const c=SND.ctx;if(!c||c.state!=='running')return;
+  const notes=kind==='turn'?[[784,0],[1175,.13]]:[[660,0]];for(const [f,d] of notes){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;const t0=c.currentTime+d;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.22,t0+.015);g.gain.exponentialRampToValueAtTime(.001,t0+.22);o.connect(g).connect(c.destination);o.start(t0);o.stop(t0+.25)}}};
+document.addEventListener('pointerdown',()=>SND.unlock(),{passive:true});
+function cues(was,st){const g=st.g;if(!g||!was)return;const wg=was.g||{};const mineNow=st.ph==='clue'&&g.order[g.turn]===PID,mineBefore=was.ph==='clue'&&wg.order&&wg.order[wg.turn]===PID;
+ if(mineNow&&!mineBefore){SND.play('turn');return}
+ if(st.ph==='guess'&&was.ph!=='guess'&&g.last&&g.last.pid===PID){SND.play('turn');return}
+ if(st.ph==='def'&&was.ph!=='def'&&g.def.includes(PID)){SND.play('turn');return}
+ if(st.ph==='vote'&&was.ph!=='vote'&&g.alive[PID]){SND.play('soft');return}
+ if(st.ph==='pick'&&was.ph!=='pick'&&g.pl.includes(PID))SND.play('soft')}
 /* ---------- écran allumé ---------- */
 async function getWake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!L.wake){L.wake=await navigator.wakeLock.request('screen');L.wake.addEventListener('release',()=>{L.wake=null})}}catch(e){}}
 function releaseWake(){try{L.wake&&L.wake.release()}catch(e){}L.wake=null}
 
 /* ---------- interface ---------- */
-const avP=(pid,big)=>{const n=pname(pid),i=pci(pid);return `<span class="av${big?' avbig':''}" style="background:${COLORS[i%COLORS.length]}" aria-hidden="true">${esc((n.trim()[0]||'?').toUpperCase())}</span>`};
+const avP=(pid,big)=>{const n=pname(pid),i=pci(pid);return `<span data-spk="${pid}" class="av${big?' avbig':''}" style="background:${COLORS[i%COLORS.length]}" aria-hidden="true">${esc((n.trim()[0]||'?').toUpperCase())}</span>`};
 const dot=pid=>`<i class="odot ${online(pid)?'on':''}" title="${online(pid)?'Connecté':'Absent'}"></i>`;
 const timer=(dl,dur)=>dl?`<div class="tbar"><i data-dlbar="${dl}" data-dur="${dur}"></i></div><span class="tnum" data-dl="${dl}"></span>`:'';
 const joinUrl=()=>location.origin+location.pathname+'?p='+L.code+(L.b?'&b='+L.b:'');
@@ -413,12 +444,14 @@ function homeV(){const s=ls.get('collabo-sess',null);
  return `<div class="scr">${modeSwitch()}<div class="top"><div><h1>En ligne</h1><p class="sub">Chacun son téléphone, autour de la table ou à distance.</p></div></div>
  ${s?`<button class="cell resume" data-a="ol_resume"><span><b>Reprendre la partie ${esc(s.code)}</b><small>Tu étais dans cette partie</small></span><span>›</span></button>`:''}
  <div class="list"><label class="cell" for="olName"><span style="flex:none">Ton prénom</span><input type="text" id="olName" data-ol="name" value="${esc(L.name)}" maxlength="14" autocomplete="off" placeholder="Ex. Sacha"></label></div>
+ ${L.creator?'':`<div class="list"><label class="cell" for="olCC"><span style="flex:none">Code de création</span><input type="password" id="olCC" data-ol="ccode" value="${esc(L.ccode)}" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="Pour lancer une partie"></label></div>`}
  <button class="primary" data-a="ol_create">Créer une partie</button>
  <p class="cap" style="text-align:center;margin:4px 0">OU REJOINDRE AVEC UN CODE</p>
  <div class="joinrow"><input type="text" id="olCode" data-ol="code" value="${esc(L.joinCode)}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE" aria-label="Code de la partie" class="codein"><button class="secondary" data-a="ol_join" style="width:auto;padding:0 22px">Rejoindre</button></div>
  ${L.err?`<p class="err">${esc(L.err)}</p>`:''}
  <div style="flex:1"></div><p class="sub" style="text-align:center;font-size:13px">Il faut internet pour jouer en ligne. Le mode « Un téléphone » marche sans réseau.</p></div>`}
-const bar=()=>{const st=L.st;return `<div class="olbar"><button class="olcode" data-a="ol_qr" aria-label="Code et invitation">${esc(st.code)}</button>${L.status!=='online'?'<span class="olwarn">Reconnexion…</span>':''}${st.cfg.clues==='voice'&&st.ph!=='lobby'?voiceBtn():''}<button class="olmenu" data-a="ol_menu" aria-label="Menu">•••</button></div>`};
+const vstrip=()=>{if(!V.on)return '';const ps=[PID,...V.peers()];return `<div class="vstrip" aria-label="Dans le vocal">${ps.map(p=>`<span class="vp ${p!==PID&&V.state(p)!=='connected'?'wait':''}">${avP(p)}<small>${p===PID?'toi':esc(pname(p))}</small></span>`).join('')}</div>`};
+const bar=()=>{const st=L.st;return `<div class="olbar"><button class="olcode" data-a="ol_qr" aria-label="Code et invitation">${esc(st.code)}</button>${L.status!=='online'?'<button class="olwarn" data-a="ol_reco">Reconnexion… toucher pour relancer</button>':''}${st.cfg.clues==='voice'&&st.ph!=='lobby'?voiceBtn():''}<button class="olmenu" data-a="ol_menu" aria-label="Menu">•••</button></div>${st.cfg.clues==='voice'&&st.ph!=='lobby'?vstrip():''}`};
 function voiceBtn(){if(!V.on)return `<button class="vbtn" data-a="ol_von">Vocal</button>`;const n=Object.values(V.pcs).filter(pc=>pc.connectionState==='connected').length;return `<button class="vbtn on ${V.muted?'muted':''}" data-a="ol_vmute">${V.muted?'Micro coupé':'Micro'} · ${n+1}</button>`}
 function lobbyV(){const st=L.st,c=st.cfg,chef=amChef(),P=st.players,n=P.length;
  const lab={table:'Même endroit',remote:'À distance'}[c.place]+' · '+{oral:'Indices à l\'oral',written:'Indices écrits',voice:'Vocal intégré'}[c.clues]+' · Vote '+(c.vote==='secret'?'secret':'public');
@@ -512,6 +545,7 @@ function menuModal(){const chef=amChef();
 async function click(a,b){const k=b.dataset.k,st=L.st;
  switch(a){
  case 'ol_mode':L.mode=k;ls.set('collabo-mode',k);if(k==='online'){const s=ls.get('collabo-sess',null);if(s&&!L.code&&L.status!=='connecting')resume()}break;
+ case 'ol_reco':return hardReconnect();
  case 'ol_create':return create();
  case 'ol_join':return join(L.joinCode,null);
  case 'ol_resume':return resume();
@@ -543,16 +577,16 @@ async function click(a,b){const k=b.dataset.k,st=L.st;
  }
  rr()}
 function input(e){const k=e.target.dataset.ol;if(!k)return false;const v=e.target.value;
- if(k==='name'){L.name=v;ls.set('collabo-name',v)}else if(k==='code'){L.joinCode=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(e.target.value!==L.joinCode)e.target.value=L.joinCode}else L[k]=v;return true}
+ if(k==='name'){L.name=v;ls.set('collabo-name',v)}else if(k==='ccode'){L.ccode=v}else if(k==='code'){L.joinCode=v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);if(e.target.value!==L.joinCode)e.target.value=L.joinCode}else L[k]=v;return true}
 function after(){const el=document.querySelector('[data-sort="ol"]');if(el&&typeof Sortable!=='undefined'&&!el._s){el._s=1;Sortable.create(el,{handle:'.grip',animation:150,forceFallback:true,onEnd(){send('order',{order:[...el.children].map(c=>c.dataset.pid)})}})}tickUI()}
-function keydown(e){if(e.key!=='Enter')return;const id=e.target.id;if(id==='olCode')click('ol_join',e.target);else if(id==='olClue')click('ol_clue',e.target);else if(id==='olDef')click('ol_def',e.target);else if(id==='olGuess')click('ol_guess',e.target);else if(id==='olName'&&L.joinCode.length===4)click('ol_join',e.target)}
+function keydown(e){if(e.key!=='Enter')return;const id=e.target.id;if(id==='olCode')click('ol_join',e.target);else if(id==='olClue')click('ol_clue',e.target);else if(id==='olDef')click('ol_def',e.target);else if(id==='olGuess')click('ol_guess',e.target);else if(id==='olName'&&L.joinCode.length===4)click('ol_join',e.target);else if(id==='olCC')click('ol_create',e.target)}
 
 /* lien d'invitation ?p=CODE */
 const lp=QS.get('p');if(lp){L.mode='online';ls.set('collabo-mode','online');L.joinCode=lp.toUpperCase().slice(0,4);const lb=QS.get('b');try{history.replaceState(null,'',location.pathname+(TEST?'?broker='+encodeURIComponent(TEST):''))}catch(e){}
  setTimeout(()=>{if(L.name.trim())join(L.joinCode,lb!=null?+lb:null);else{L.err='Écris ton prénom puis appuie sur Rejoindre';rr()}},50)}
 else if(L.mode==='online'&&ls.get('collabo-sess',null))setTimeout(resume,50);
 
-return {view,click,input,after,keydown,mode:()=>L.mode,modeSwitch,_L:L,_V:V};
+return {view,click,input,after,keydown,mode:()=>L.mode,modeSwitch,_L:L,_V:V,_S:SND};
 })();
 window.__OL=OL;
 
@@ -566,7 +600,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>s.toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const KEY='taupe-v1';
-const DEF={cfg:{n:5,u:1,w:1,whiteFirst:false,whiteGuess:true,showRole:true,seeOwnRole:false,allowReveal:true,prank:false,cheat:false,cardPick:true,gm:false,seatOrder:true,noRepeat:true,cats:CATS.slice()},names:[],scores:{},used:[],history:[],roster:[],custom:[],edits:{},lastPep:-1,game:null,mode:'auto'};
+const DEF={cfg:{n:5,u:1,w:1,whiteFirst:false,whiteGuess:true,showRole:true,seeOwnRole:false,allowReveal:true,prank:false,cheat:false,cardPick:true,gm:false,sound:true,turnKey:'',seatOrder:true,noRepeat:true,cats:CATS.slice()},names:[],scores:{},used:[],history:[],roster:[],custom:[],edits:{},lastPep:-1,game:null,mode:'auto'};
 let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 S.cfg=Object.assign({},DEF.cfg,S.cfg);S.cfg.cats=S.cfg.cats.filter(c=>CATS.includes(c));if(!S.cfg.cats.length)S.cfg.cats=CATS.slice();
 {const seen=S.cfg.seen||CATS.filter(c=>c!=='Juifs'&&c!=='Seconde Guerre mondiale'&&c!==CUSTOM);CATS.filter(c=>!seen.includes(c)).forEach(c=>{if(!S.cfg.cats.includes(c))S.cfg.cats.push(c)});S.cfg.seen=CATS.slice()}
@@ -754,6 +788,8 @@ const sw=(k,on,t,d)=>`<div class="cell"><span>${t}${d?`<small>${d}</small>`:''}<
 function settings(){const c=C();
  return `<div class="scr"><h1>Réglages</h1><div class="scroll">
  <p class="cap">APPARENCE</p><div class="list"><div class="cell"><span>Thème</span><div class="seg">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button data-a="mode" data-k="${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div></div></div>
+ <p class="cap">EN LIGNE</p><div class="list">${sw('sound',c.sound,'Son quand c\'est ton tour','Petit son et vibration sur ton téléphone. Le bouton silencieux de l\'iPhone coupe le son')}
+ <label class="cell" for="turnKey" style="flex-wrap:wrap;row-gap:4px"><span>Relais vocal<small>Clé gratuite Open Relay (metered.ca). Aide le vocal à passer sur les réseaux 4G difficiles. Seul le chef de partie en a besoin</small></span><input type="text" id="turnKey" data-cfgtxt="turnKey" value="${esc(c.turnKey||'')}" placeholder="Colle ta clé ici" autocomplete="off" autocapitalize="off" spellcheck="false" style="text-align:left;background:var(--fill);border-radius:10px;padding:0 10px"></label></div>
  <p class="cap">TRICHE</p><div class="list">${sw('cheat',c.cheat,'Mode triche','Avant chaque partie, tu choisis le rôle de chacun et les deux mots. La partie compte normalement')}</div>
  <p class="cap">BLAGUE</p><div class="list">${sw('prank',c.prank,'Partie piège : tout le monde est juif','Pour la prochaine partie seulement, puis ça se désactive. Chacun croit être le seul juif. Révélation au premier vote')}</div>
  <p class="cap">RÈGLES</p><div class="list">
@@ -779,7 +815,7 @@ function restore(){return `<div class="scr"><div class="top"><div><h2>Restaurer<
  <button class="primary" data-a="askRestore">Restaurer</button></div>`}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 const ask=(t,a,y)=>{modal={t,a,y}};
-app.addEventListener('input',e=>{if(typeof OL!=='undefined'&&OL.input(e))return;if(e.target.dataset.rig&&rig){rig[e.target.dataset.rig]=e.target.value;return}const i=e.target.dataset.nm;if(i!==undefined){S.names[+i]=e.target.value;save()}});
+app.addEventListener('input',e=>{if(typeof OL!=='undefined'&&OL.input(e))return;if(e.target.dataset.cfgtxt){C()[e.target.dataset.cfgtxt]=e.target.value.trim();save();return}if(e.target.dataset.rig&&rig){rig[e.target.dataset.rig]=e.target.value;return}const i=e.target.dataset.nm;if(i!==undefined){S.names[+i]=e.target.value;save()}});
 app.addEventListener('keydown',e=>{if(typeof OL!=='undefined')OL.keydown(e);if(e.key==='Enter'&&e.target.id==='guess')app.querySelector('[data-a=guess]').click();if(e.key==='Enter'&&e.target.dataset.nm!==undefined){const n=document.getElementById('nm'+(+e.target.dataset.nm+1));if(n)n.focus();else e.target.blur()}});
 document.body.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a.startsWith('ol_')&&typeof OL!=='undefined'){if(b.classList.contains('modal')&&e.target!==b&&b.dataset.a!=='ol_hideword')return;modal=null;OL.click(b.dataset.a,b);return}const a=b.dataset.a,i=+b.dataset.i,c=C(),g=S.game,m=maxImp(c.n);
  modal=null;
